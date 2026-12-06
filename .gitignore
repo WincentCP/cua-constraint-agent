@@ -42,3 +42,22 @@ node_modules/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Session keys
+.sesskey
+
+# Temporary outputs
+/output/browsergym/
+/output/launcher_diag_*/
+/output/ollama/
+/output/openapps_diag_*/
+/output/small_study/qwen_demo*/
+/output/small_study/qwen_live_demo*/
+
+# Backup and local environment
+*.bak
+*.bak_*
+__pycache__/
+*.pyc
+.env
+.venv/

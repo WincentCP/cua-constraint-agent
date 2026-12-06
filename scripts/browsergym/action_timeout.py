@@ -14,7 +14,7 @@ from importlib.metadata import version as distribution_version
 
 EXPECTED_BROWSERGYM_CORE_VERSION = "0.13.4"
 UPSTREAM_CLICK_TIMEOUT_MS = 500
-CLICK_TIMEOUT_MS = 3000
+CLICK_TIMEOUT_MS = 10000
 
 # The exact source expression in BrowserGym v0.13.4's
 # browsergym.core.action.functions.click(), not dblclick().

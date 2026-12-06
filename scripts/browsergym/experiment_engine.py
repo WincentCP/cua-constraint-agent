@@ -500,7 +500,9 @@ def run_pair(args, report: dict) -> None:
     base = Path(report["artifact_dir"])
     for method in report["order"]:
         verify_model_identity(identity)
-        with isolated_openapps(root, base / method / "server") as server:
+        with isolated_openapps(
+    root, base / method / "server", startup_seconds=240
+) as server:
             record = run_episode(
                 root, server, method, identity, args,
                 base / method / "episode", first_hash,
