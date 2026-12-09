@@ -46,7 +46,7 @@ jobs:
         run: python scripts/analysis/verify_notebook.py
       - name: Create repository source snapshot
         run: |
-          git archive --format=zip --output=cdea-repository-source.zip HEAD .github .gitignore config notebooks requirements-analysis.txt results scripts tests
+          git archive --format=zip --output=cdea-repository-source.zip HEAD .github .gitignore config notebooks requirements-analysis.txt scripts tests
       - name: Upload repository source snapshot
         uses: actions/upload-artifact@v4
         with:

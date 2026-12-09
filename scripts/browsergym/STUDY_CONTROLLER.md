@@ -28,3 +28,11 @@ outcomes. The analysis readers accept the historic treatment label.
    `output/demo/`. The demo directory is ignored. If it still exists locally
    after the update, you can remove or archive that directory without touching
    `output/main/`, `output/small_study/`, `output/pilot/`, or `results/`.
+
+## Regenerate result files
+
+`results/` and `analysis_results/` contain generated files, not study
+inputs. Use the new run archives as the source for a new dataset bundle.
+The results builder and notebook create their output folders when run.
+Do not copy the old reports or their provenance file into the new output
+folder; keep previous reports with their original run and commit.
