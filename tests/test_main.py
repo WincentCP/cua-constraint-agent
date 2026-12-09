@@ -82,6 +82,8 @@ class MainContracts(unittest.TestCase):
             "main_manifest_sha256": experiment.pilot.hash_file(
                 directory / "manifest.json"
             ),
+            "controller_git_commit": manifest["controller_git_commit"],
+            "controller_settings_sha256": manifest["controller_settings_sha256"],
         }
         settings = manifest["shared_parameters"]
         for method, success in [("Baseline", baseline), ("CDEA", cdea)]:
@@ -91,6 +93,8 @@ class MainContracts(unittest.TestCase):
                 "mode": "paired_main_confirmatory",
                 "study_phase": "main", "main_id": directory.name,
                 "pilot_id": None, "method": method,
+                "controller_git_commit": manifest["controller_git_commit"],
+                "controller_settings_sha256": manifest["controller_settings_sha256"],
                 "task": slot["task"], "task_group": slot["task_group"],
                 "model": self.identity["name"],
                 "model_digest": self.identity["digest"],
