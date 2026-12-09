@@ -56,6 +56,74 @@ def study_controller_parameters(plan: dict) -> dict:
     return {**STUDY_CONTROLLER_SETTINGS, "action_subsets": list(ACTION_SUBSETS)}
 
 
+CONTROLLER_SOURCE_FILES = (
+    "scripts/browsergym/experiment_engine.py",
+    "scripts/browsergym/shared_policy.py",
+    "scripts/browsergym/browser_actions.py",
+    "scripts/browsergym/public_ui.py",
+    "scripts/browsergym/evaluator_controls.py",
+    "scripts/browsergym/action_timeout.py",
+    "scripts/browsergym/isolated_openapps.py",
+    "scripts/browsergym/smoke.py",
+    "scripts/browsergym/ollama_preflight.py",
+)
+
+
+def _canonical_sha256(value: dict) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=False).encode("utf-8")
+    return sha256(payload).hexdigest()
+
+
+def controller_identity(plan: dict, root: Path = ROOT) -> dict:
+    settings = study_controller_parameters(plan)
+    source_hashes = {}
+    for relative in CONTROLLER_SOURCE_FILES:
+        path = root / relative
+        if not path.is_file():
+            raise RuntimeError("Shared controller source missing: " + relative)
+        source_hashes[relative] = sha256(path.read_bytes()).hexdigest()
+    return {
+        "controller_settings_sha256": _canonical_sha256(settings),
+        "controller_source_hashes": source_hashes,
+        "controller_source_sha256": _canonical_sha256(source_hashes),
+    }
+
+
+def state_snapshot_record(record: dict) -> dict:
+    ledger = record.get("final_ledger") or {}
+    states = {
+        str(key): (value.get("state", "UNKNOWN")
+                   if isinstance(value, dict) else str(value))
+        for key, value in ledger.items()
+    } if isinstance(ledger, dict) else {}
+    success = record.get("official_success")
+    transition = ("task_completed" if success is True else
+                  "task_not_completed" if success is False else "episode_invalid")
+    return {
+        "pair_id": record.get("pair_id"),
+        "method": record.get("method"),
+        "initial_sha256": record.get("initial_sha256"),
+        "final_sha256": record.get("final_sha256"),
+        "official_success": success,
+        "official_reward": record.get("official_reward"),
+        "constraint_states": states,
+        "state_transition": transition,
+        "steps_recorded": record.get("steps", 0),
+        "controller_git_commit": record.get("controller_git_commit"),
+        "controller_settings_sha256": record.get("controller_settings_sha256"),
+        "model_label": record.get("model_label"),
+        "model_digest": record.get("model_digest"),
+    }
+
+
+def write_state_snapshot(destination: Path, record: dict) -> Path:
+    path = destination.parent / "state_snapshot.json"
+    path.write_text(json.dumps(state_snapshot_record(record), indent=2,
+                               ensure_ascii=False) + "\\n", encoding="utf-8")
+    return path
+
+
 def clean_controller_commit(root: Path) -> str:
     def git(*args):
         return subprocess.run(
@@ -67,9 +135,9 @@ def clean_controller_commit(root: Path) -> str:
     if git("status", "--porcelain") or git("rev-parse", "HEAD") != commit:
         raise RuntimeError("Repo changed or has uncommitted changes; freeze controller first")
     expected = os.environ.get("CDEA_CONTROLLER_COMMIT")
-    if expected is not None and (
-        not re.fullmatch(r"[0-9a-f]{40}", expected) or expected != commit
-    ):
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise RuntimeError("CDEA_CONTROLLER_COMMIT must be set to the full 40-character controller SHA")
+    if expected != commit:
         raise RuntimeError("Controller checkout differs from CDEA_CONTROLLER_COMMIT")
     return commit
 
@@ -160,6 +228,10 @@ def run_episode(root: Path, server, method: str, identity: dict,
         "task": args.task,
         "task_group": args.task_group, "method": method,
         "model": identity["name"], "model_digest": identity["digest"],
+        "model_label": args.model_label,
+        "pair_id": getattr(args, "pair_id", None),
+        "controller_git_commit": getattr(args, "controller_git_commit", None),
+        "controller_settings_sha256": getattr(args, "controller_settings_sha256", None),
         "server": asdict(server), "upstream_commit": UPSTREAM_PIN,
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "seed": args.seed, "max_steps": args.max_steps, "num_predict": NUM_PREDICT,
@@ -519,6 +591,8 @@ def run_pair(args, report: dict) -> None:
                 if extra_registry is not None
                 else model_identity(args.model_label, args.ollama_url))
     report["model_identity"] = identity
+    report["controller_git_commit"] = getattr(args, "controller_git_commit", None)
+    report["controller_settings_sha256"] = getattr(args, "controller_settings_sha256", None)
     report["order"] = pair_order(args.task, args.model_label, args.seed)
     report["planned_methods"] = list(METHODS)
     report["parameters"] = {

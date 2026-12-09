@@ -740,7 +740,7 @@ class EpisodeTests(unittest.TestCase):
     def test_baseline_end_to_end_fake_browsergym(self):
         self.run_fake_episode("Baseline")
 
-    def test_proposed_end_to_end_fake_browsergym(self):
+    def test_cdea_end_to_end_fake_browsergym(self):
         self.run_fake_episode("CDEA")
 
     def test_unobserved_bid_repairs_for_both_methods(self):

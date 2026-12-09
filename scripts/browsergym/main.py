@@ -29,7 +29,7 @@ MAIN_PLAN = ROOT / "config" / "main_plan.json"
 TASKSET = ROOT / "config" / "main_taskset.json"
 PILOT_PLAN = ROOT / "config" / "pilot_plan.json"
 READINESS_TEMPLATE = ROOT / "config" / "main_readiness_template.json"
-OUTPUT_ROOT = ROOT / "output" / "main"
+OUTPUT_ROOT = ROOT / "output" / "main_study"
 MODEL_PREFLIGHT_ROOT = ROOT / "output" / "preflight" / "main_models"
 MAIN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 COHORTS = ("bank_information", "cross_app_workflow", "primitive_control", "ALL_TASKS")
@@ -48,7 +48,7 @@ RESULT_FIELDS = (
 PAIR_FIELDS = (
     "pair_id", "pair_index", "task_index", "stratum", "family", "task_group",
     "task", "model_label", "pair_status", "paired_valid",
-    "baseline_success", "proposed_success", "discordance", "paired_delta",
+    "baseline_success", "cdea_success", "discordance", "paired_delta",
 )
 SUMMARY_FIELDS = (
     "cohort", "model_label", "method", "planned_pairs", "valid_pairs",
@@ -56,7 +56,7 @@ SUMMARY_FIELDS = (
     "success_rate_valid_pairs", "avg_browser_steps_on_success",
     "avg_total_seconds_on_success", "probe_opportunities_valid_pairs",
     "comparable_probe_decisions_valid_pairs",
-    "policy_action_divergences_valid_pairs", "proposed_only_successes",
+    "policy_action_divergences_valid_pairs", "cdea_only_successes",
     "baseline_only_successes",
 )
 
@@ -262,6 +262,8 @@ def create_manifest(main_id: str, plan: dict, tasks: list[dict],
             raise ValueError("Main model name/digest not ready: " + label)
         locked_digests[label] = identity["digest"]
     schedule = pair_schedule(plan, tasks)
+    settings = experiment_engine.study_controller_parameters(plan)
+    controller_identity = experiment_engine.controller_identity(plan)
     return {
         "mode": "official_browsergym_main_confirmatory",
         "main_id": main_id, "protocol": plan["protocol"],
@@ -280,7 +282,9 @@ def create_manifest(main_id: str, plan: dict, tasks: list[dict],
         "model_names": {label: get_model(models, label)
                         for label in plan["model_labels"]},
         "model_checkpoint_digests": locked_digests,
-        "shared_parameters": experiment_engine.study_controller_parameters(plan),
+        "shared_parameters": settings,
+        **controller_identity,
+        "controller_source_files": list(experiment_engine.CONTROLLER_SOURCE_FILES),
         "paired_validity_rule": plan["paired_validity_rule"],
         "invalid_episode_rule": plan["invalid_episode_rule"],
         "preregistered_analysis": plan["analysis"],
@@ -372,6 +376,8 @@ def inspect_slot(directory: Path, slot: dict, manifest: dict,
             and ep.get("main_id") == directory.name
             and ep.get("pilot_id") is None
             and ep.get("method") == method
+            and ep.get("controller_git_commit") == manifest.get("controller_git_commit")
+            and ep.get("controller_settings_sha256") == manifest.get("controller_settings_sha256")
             and ep.get("task") == slot["task"]
             and ep.get("task_group") == slot["task_group"]
             and ep.get("model") == locked.get("name")
@@ -406,6 +412,8 @@ def inspect_slot(directory: Path, slot: dict, manifest: dict,
         report is not None
         and status == "paired_main_completed"
         and report.get("initial_hash_parity") is True
+        and report.get("controller_git_commit") == manifest.get("controller_git_commit")
+        and report.get("controller_settings_sha256") == manifest.get("controller_settings_sha256")
         and report.get("order") == slot["order"]
         and isinstance(locked, dict)
         and report.get("model_identity", {}).get("digest") == locked.get("digest")
@@ -468,12 +476,12 @@ def inspect_slot(directory: Path, slot: dict, manifest: dict,
     }
 
 
-def exact_mcnemar_two_sided(proposed_only: int, baseline_only: int) -> float:
+def exact_mcnemar_two_sided(cdea_only: int, baseline_only: int) -> float:
     """Exact conditional binomial McNemar; unadjusted exploratory sensitivity."""
-    n = proposed_only + baseline_only
+    n = cdea_only + baseline_only
     if n == 0:
         return 1.0
-    smaller = min(proposed_only, baseline_only)
+    smaller = min(cdea_only, baseline_only)
     return min(1.0, 2 * sum(comb(n, k) for k in range(smaller + 1)) / (2 ** n))
 
 
@@ -507,7 +515,7 @@ def analysis(views: list[dict], manifest: dict) -> dict:
         breakdown.append({
             "task_index": task_index, "task": sub[0]["slot"]["task"],
             "planned_pairs": len(sub), "valid_pairs": len(pairs),
-            "proposed_only": bp, "baseline_only": bb,
+            "cdea_only": bp, "baseline_only": bb,
             "paired_delta": ((bp - bb) / len(pairs)) if pairs else None,
         })
     return {
@@ -527,7 +535,7 @@ def analysis(views: list[dict], manifest: dict) -> dict:
                                  for v in primary_views),
             "not_started_pairs": sum(v["status"] == "not_started"
                                      for v in primary_views),
-            "both_success": both, "proposed_only": p_only,
+            "both_success": both, "cdea_only": p_only,
             "baseline_only": b_only, "neither_success": neither,
             "paired_success_delta": (p_only - b_only) / len(valid) if valid else None,
             "exact_mcnemar_p_two_sided_unadjusted_exploratory":
@@ -590,7 +598,7 @@ def summarize(views: list[dict], labels: list[str]) -> list[dict]:
                     "policy_action_divergences_valid_pairs":
                         sum(v["comparison"].get("policy_action_divergences", 0)
                             for v in valid),
-                    "proposed_only_successes": p_only,
+                    "cdea_only_successes": p_only,
                     "baseline_only_successes": b_only,
                 })
     return rows
@@ -606,21 +614,21 @@ def refresh_reports(directory: Path, manifest: dict) -> tuple[list[dict], dict]:
     for view in views:
         o = _outcome(view)
         if o is None:
-            baseline = proposed = discordance = paired_delta = ""
+            baseline = cdea = discordance = paired_delta = ""
         else:
-            baseline, proposed = o
+            baseline, cdea = o
             discordance = (
-                "proposed_only" if proposed and not baseline
-                else "baseline_only" if baseline and not proposed
+                "cdea_only" if cdea and not baseline
+                else "baseline_only" if baseline and not cdea
                 else "both" if baseline else "neither"
             )
-            paired_delta = int(proposed) - int(baseline)
+            paired_delta = int(cdea) - int(baseline)
         pair_rows.append({
             **{k: view["slot"][k] for k in (
                 "pair_id", "pair_index", "task_index", "stratum", "family",
                 "task_group", "task", "model_label",
             )}, "pair_status": view["status"], "paired_valid": view["valid"],
-            "baseline_success": baseline, "proposed_success": proposed,
+            "baseline_success": baseline, "cdea_success": cdea,
             "discordance": discordance, "paired_delta": paired_delta,
         })
     pilot.atomic_csv(directory / "results.csv", RESULT_FIELDS, result_rows)
@@ -679,6 +687,8 @@ def execute_pairs(directory: Path, manifest: dict, args,
                 "artifact_dir": str(pair_dir), "status": "invalid_pair",
                 "initial_hash_parity": False, "episodes": {},
                 "main_manifest_sha256": pilot.hash_file(directory / "manifest.json"),
+                "controller_git_commit": manifest["controller_git_commit"],
+                "controller_settings_sha256": manifest["controller_settings_sha256"],
             }
             episode_args = SimpleNamespace(
                 openapps_dir=str(args.openapps_dir),
@@ -690,6 +700,9 @@ def execute_pairs(directory: Path, manifest: dict, args,
                 headless=manifest["shared_parameters"]["headless"],
                 ollama_url=args.ollama_url, study_phase="main",
                 main_id=directory.name, pilot_id=None,
+                pair_id=slot["pair_id"],
+                controller_git_commit=manifest["controller_git_commit"],
+                controller_settings_sha256=manifest["controller_settings_sha256"],
             )
             print(f"MAIN {slot['pair_id']}/128 | {slot['model_label']} | "
                   f"{slot['task_group']}/{slot['task']}", flush=True)

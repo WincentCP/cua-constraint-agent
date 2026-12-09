@@ -13,9 +13,9 @@ class MainDecisionAggregationTests(unittest.TestCase):
     def test_aggregates_mirrored_episode_rows_once_per_pair(self):
         rows = [
             {"pair_id": "p1", "method": "Baseline", "comparable_probe_decisions": "1", "policy_action_divergences": "1"},
-            {"pair_id": "p1", "method": "Proposed", "comparable_probe_decisions": "1", "policy_action_divergences": "1"},
+            {"pair_id": "p1", "method": "CDEA", "comparable_probe_decisions": "1", "policy_action_divergences": "1"},
             {"pair_id": "p2", "method": "Baseline", "comparable_probe_decisions": "0", "policy_action_divergences": "0"},
-            {"pair_id": "p2", "method": "Proposed", "comparable_probe_decisions": "0", "policy_action_divergences": "0"},
+            {"pair_id": "p2", "method": "CDEA", "comparable_probe_decisions": "0", "policy_action_divergences": "0"},
         ]
         result = MODULE.aggregate_main_decisions(rows)
         self.assertEqual(result["p1"]["comparable_probe_decisions"], 1)
@@ -25,7 +25,7 @@ class MainDecisionAggregationTests(unittest.TestCase):
     def test_rejects_mismatched_mirrored_episode_rows(self):
         rows = [
             {"pair_id": "p1", "method": "Baseline", "comparable_probe_decisions": "1", "policy_action_divergences": "0"},
-            {"pair_id": "p1", "method": "Proposed", "comparable_probe_decisions": "0", "policy_action_divergences": "0"},
+            {"pair_id": "p1", "method": "CDEA", "comparable_probe_decisions": "0", "policy_action_divergences": "0"},
         ]
         with self.assertRaises(ValueError):
             MODULE.aggregate_main_decisions(rows)

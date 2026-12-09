@@ -52,8 +52,8 @@ Thumbs.db
 /output/launcher_diag_*/
 /output/ollama/
 /output/openapps_diag_*/
-/output/small_study/qwen_demo*/
-/output/small_study/qwen_live_demo*/
+/output/small_model_study/qwen_demo*/
+/output/small_model_study/qwen_live_demo*/
 
 # Local backups
 *.bak

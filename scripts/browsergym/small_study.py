@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAN_FILE = ROOT / "config/small_study_plan.json"
 MODELS_FILE = ROOT / "config/small_models.json"
 TASKSET_FILE = ROOT / "config/main_taskset.json"
-OUTPUT_ROOT = ROOT / "output/small_study"
+OUTPUT_ROOT = ROOT / "output/small_model_study"
 METHODS = experiment_engine.METHODS
 COHORTS = ("bank_information", "cross_app_workflow", "primitive_control", "ALL_TASKS")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
@@ -31,7 +31,7 @@ RESULT_FIELDS = ("study_id","pair_id","task_group","task","stratum","family","mo
                  "steps","model_calls","model_seconds","probe_opportunities","policy_overrides",
                  "initial_sha256","episode_artifact","error")
 PAIR_FIELDS = ("pair_id","task_group","task","stratum","family","model_label","size",
-               "pair_status","paired_valid","baseline_success","proposed_success",
+               "pair_status","paired_valid","baseline_success","cdea_success",
                "paired_delta","comparable_probe_decisions","policy_action_divergences")
 SUMMARY_FIELDS = ("cohort","family","size","model_label","method","planned_pairs","valid_pairs",
                   "invalid_pairs","not_started_pairs","successes","success_rate",
@@ -116,15 +116,18 @@ def manifest(study_id,plan,models,roster,units,identities,repo_sha):
             "taskset_sha256":pilot.hash_file(TASKSET_FILE),
             "openapps_git_commit":plan["pinned_openapps_commit"],
             "shared_parameters":experiment_engine.study_controller_parameters(plan),
+            **experiment_engine.controller_identity(plan),
+            "controller_source_files":list(experiment_engine.CONTROLLER_SOURCE_FILES),
             "model_checkpoint_digests":{k:v["digest"] for k,v in identities.items()},
             "model_names":{k:v["name"] for k,v in identities.items()},
             "models":models,"planned_pairs":len(units),"planned_episodes":len(units)*2,
             "pairs":units}
 
-def inspect(folder,slot,locked):
+def inspect(folder,slot,locked,manifest_obj=None):
     root=folder/"episodes"/slot["pair_id"]
     report_path=root/"pair.json"
     report=pilot.load_object(report_path) if report_path.is_file() else None
+    manifest_obj = manifest_obj or {}
     status=report.get("status","invalid_pair") if report else (
         "unsealed_pair" if root.exists() else "not_started")
     if report and (report.get("pair_id")!=slot["pair_id"] or
@@ -145,6 +148,8 @@ def inspect(folder,slot,locked):
                 ep.get("study_phase")=="small_study" and ep.get("study_id")==folder.name and
                 ep.get("model")==locked["name"] and ep.get("model_digest")==locked["digest"] and
                 ep.get("method")==method and ep.get("task")==slot["task"] and
+                ep.get("controller_git_commit")==manifest_obj.get("controller_git_commit") and
+                ep.get("controller_settings_sha256")==manifest_obj.get("controller_settings_sha256") and
                 ep.get("task_group")==slot["task_group"] and
                 ep.get("run_complete") is True and ep.get("valid") is True and
                 isinstance(reward,(float,int)) and not isinstance(reward,bool) and
@@ -161,6 +166,8 @@ def inspect(folder,slot,locked):
                 isinstance(ep.get("trace"),list) and
                 ep.get("server",{}).get("database_dir"))
     valid=(status=="paired_small_study_completed" and all(good(method) for method in METHODS)
+           and report.get("controller_git_commit")==manifest_obj.get("controller_git_commit")
+           and report.get("controller_settings_sha256")==manifest_obj.get("controller_settings_sha256")
            and records["Baseline"][0]["initial_sha256"]==records["CDEA"][0]["initial_sha256"]
            and records["Baseline"][0]["server"]["database_dir"]!=records["CDEA"][0]["server"]["database_dir"]
            and report.get("initial_hash_parity") is True
@@ -203,7 +210,7 @@ def report_outputs(folder,manifest_obj):
         pairs.append({**{k:view["slot"][k] for k in ("pair_id","task_group","task","stratum",
                                                     "family","model_label","size")},
                       "pair_status":view["status"],"paired_valid":view["valid"],
-                      "baseline_success":b,"proposed_success":p,
+                      "baseline_success":b,"cdea_success":p,
                       "paired_delta":int(p)-int(b) if view["valid"] else "",
                       "comparable_probe_decisions":view["comparison"].get("comparable_probe_decisions",""),
                       "policy_action_divergences":view["comparison"].get("policy_action_divergences","")})
@@ -260,6 +267,8 @@ def execute(folder,manifest_obj,args,identities):
             target.mkdir(parents=True)
             pair={"pair_id":slot["pair_id"],"study_id":folder.name,
                   "model_label":slot["model_label"],"artifact_dir":str(target),
+                  "controller_git_commit":manifest_obj["controller_git_commit"],
+                  "controller_settings_sha256":manifest_obj["controller_settings_sha256"],
                   "status":"invalid_pair","initial_hash_parity":False,
                   "episodes":{},"policy_diagnostics":{}}
             opts=SimpleNamespace(openapps_dir=str(args.openapps_dir),ollama_url=args.ollama_url,
@@ -270,6 +279,9 @@ def execute(folder,manifest_obj,args,identities):
                                  seed=manifest_obj["shared_parameters"]["seed"],
                                  max_steps=manifest_obj["shared_parameters"]["max_steps"],
                                  model_timeout=manifest_obj["shared_parameters"]["model_timeout"],
+                                  pair_id=slot["pair_id"],
+                                  controller_git_commit=manifest_obj["controller_git_commit"],
+                                  controller_settings_sha256=manifest_obj["controller_settings_sha256"],
                                  headless=manifest_obj["shared_parameters"]["headless"])
             try:
                 current=identities[slot["model_label"]]

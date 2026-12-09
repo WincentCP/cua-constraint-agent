@@ -107,6 +107,16 @@ class SmallStudyContracts(unittest.TestCase):
             self.assertEqual(result["invalid_pairs"],1)
             self.assertEqual(result["not_started_pairs"],127)
 
+    def test_shared_controller_fingerprints_and_output_paths_match(self):
+        import main as main_study
+
+        main_plan = ext.pilot.load_object(main_study.MAIN_PLAN)
+        engine = ext.experiment_engine
+        self.assertEqual(engine.controller_identity(main_plan),
+                         engine.controller_identity(self.plan))
+        self.assertEqual(main_study.OUTPUT_ROOT.name, "main_study")
+        self.assertEqual(ext.OUTPUT_ROOT.name, "small_model_study")
+
     def test_dry_run_excludes_large_checkpoints(self):
         self.assertEqual(ext.main(["--dry-run"]),0)
 

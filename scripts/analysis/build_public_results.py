@@ -88,7 +88,7 @@ def aggregate_main_decisions(main_episode_rows: list[dict[str, str]]) -> dict[st
     for pair_id, rows in by_pair.items():
         if len(rows) != 2:
             raise ValueError(f"Main pair {pair_id} must have exactly two episode rows")
-        if {"CDEA" if row.get("method") == "Proposed" else row.get("method")
+        if {"CDEA" if row.get("method") == "CDEA" else row.get("method")
                 for row in rows} != {"Baseline", "CDEA"}:
             raise ValueError(f"Main pair {pair_id} must contain Baseline and CDEA rows")
         metrics: dict[str, int] = {}
@@ -106,7 +106,7 @@ def aggregate_main_decisions(main_episode_rows: list[dict[str, str]]) -> dict[st
 def _check_selected_pair(selected: dict[str, str], source: dict[str, str], source_name: str) -> None:
     if _as_bool(selected.get("paired_valid")) != _as_bool(source.get("paired_valid")):
         raise ValueError(f"Validity mismatch for {source_name}:{selected['source_pair_id']}")
-    for field in ("baseline_success", "proposed_success"):
+    for field in ("baseline_success", "cdea_success"):
         if _as_bool(selected.get(field)) != _as_bool(source.get(field)):
             raise ValueError(f"{field} mismatch for {source_name}:{selected['source_pair_id']}")
 
@@ -297,10 +297,10 @@ def build(package_path: Path, output_dir: Path, *, skip_package_hash_check: bool
             for row in rows:
                 denominator = int(row["n"])
                 baseline = int(row["baseline_n"])
-                proposed = int(row["proposed_n"])
+                cdea = int(row["cdea_n"])
                 row["baseline_pct"] = _round_percentage(baseline, denominator)
-                row["proposed_pct"] = _round_percentage(proposed, denominator)
-                row["delta_pp"] = _round_percentage(proposed - baseline, denominator)
+                row["cdea_pct"] = _round_percentage(cdea, denominator)
+                row["delta_pp"] = _round_percentage(cdea - baseline, denominator)
         path = output_dir / output_name
         _write_csv(path, rows)
         source_table_hashes[output_name] = _sha256(path.read_bytes())

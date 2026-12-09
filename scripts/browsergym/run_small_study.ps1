@@ -15,6 +15,13 @@ if ($count.Count -ne 1) { throw 'Choose exactly one: -DryRun, -CheckModels or -R
 if ($Run -and -not $StudyId) { throw '-Run requires a fresh -StudyId.' }
 if (-not $Run -and ($StudyId -or $StopOnInvalid)) { throw 'Execution flags require -Run.' }
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$controllerHead = (& git -C $repo rev-parse HEAD).Trim()
+if (-not $env:CDEA_CONTROLLER_COMMIT) {
+    $env:CDEA_CONTROLLER_COMMIT = $controllerHead
+}
+if ($env:CDEA_CONTROLLER_COMMIT -ne $controllerHead) {
+    throw 'CDEA_CONTROLLER_COMMIT does not match this checkout. Use the same clean commit for both studies.'
+}
 $target = Join-Path $repo 'scripts/browsergym/small_study.py'
 $argsToPass = @($target, '--openapps-dir', $OpenAppsDir)
 if ($DryRun) { $argsToPass += '--dry-run' }

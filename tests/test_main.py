@@ -60,7 +60,7 @@ class MainContracts(unittest.TestCase):
             self.make_approval(), self.identities,
         )
 
-    def make_pair(self, directory, manifest, slot, *, baseline=False, proposed=True):
+    def make_pair(self, directory, manifest, slot, *, baseline=False, cdea=True):
         """Create truthful-schema, explicitly synthetic offline fixtures."""
         experiment.freeze_model_digest(directory, manifest, self.identity)
         pair_dir = directory / "episodes" / slot["pair_id"]
@@ -84,7 +84,7 @@ class MainContracts(unittest.TestCase):
             ),
         }
         settings = manifest["shared_parameters"]
-        for method, success in [("Baseline", baseline), ("CDEA", proposed)]:
+        for method, success in [("Baseline", baseline), ("CDEA", cdea)]:
             dst = pair_dir / method / "episode"
             dst.mkdir(parents=True)
             ep = {
@@ -338,13 +338,13 @@ class MainContracts(unittest.TestCase):
         manifest = self.manifest()
         mock_views = []
         for slot in manifest["pairs"]:
-            proposed = slot["stratum"] == "bank_information"
+            cdea = slot["stratum"] == "bank_information"
             mock_views.append({
                 "slot": slot, "status": "paired_main_completed",
                 "valid": True, "comparison": {},
                 "rows": [
                     {"method": "Baseline", "paired_analysis_success": False},
-                    {"method": "CDEA", "paired_analysis_success": proposed},
+                    {"method": "CDEA", "paired_analysis_success": cdea},
                 ],
             })
         result = experiment.analysis(mock_views, manifest)

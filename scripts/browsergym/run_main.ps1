@@ -43,6 +43,13 @@ if ($ModelLabel -and -not ($CheckModels -or $Run)) {
 }
 
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$controllerHead = (& git -C $repo rev-parse HEAD).Trim()
+if (-not $env:CDEA_CONTROLLER_COMMIT) {
+    $env:CDEA_CONTROLLER_COMMIT = $controllerHead
+}
+if ($env:CDEA_CONTROLLER_COMMIT -ne $controllerHead) {
+    throw 'CDEA_CONTROLLER_COMMIT does not match this checkout. Use the same clean commit for both studies.'
+}
 $defaultReadiness = Join-Path $repo 'output\main\readiness_v1.json'
 if (-not $ReadinessFile -and ($InitReadiness -or $CheckReadiness)) {
     $ReadinessFile = $defaultReadiness
