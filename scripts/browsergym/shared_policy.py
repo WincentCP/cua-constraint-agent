@@ -78,7 +78,7 @@ COMMON_SYSTEM = (
     "Only include constraints that the corresponding control can reasonably "
     "help answer. "
 
-    "The main action and bid must identify one of the proposed probes as "
+    "The main action and bid must identify one of the candidate probes as "
     "the NEXT control to inspect. For a probe decision, the action must be "
     "'click', and its bid must match one of the candidates in probes. "
 
@@ -371,15 +371,15 @@ def grounded_evidence(
 
     """Check quote presence, not factual correctness or relevance."""
     result = []
-    proposed = obj.get("evidence", [])
+    evidence_entries = obj.get("evidence", [])
 
-    if not isinstance(proposed, list):
+    if not isinstance(evidence_entries, list):
         return result
 
     # SHA-256 digunakan untuk keterlacakan observasi.
     observation_sha = sha256(tree.encode("utf-8")).hexdigest()
 
-    for entry in proposed[:MAX_CONSTRAINTS]:
+    for entry in evidence_entries[:MAX_CONSTRAINTS]:
 
         if not isinstance(entry, dict):
             continue
@@ -587,13 +587,13 @@ def choose_action(
             )
 
         # ----------------------------------------------------
-        # CDEA / PROPOSED
+        # CDEA
         # ----------------------------------------------------
 
         else:
 
             # [INTI] Fungsi ranking utama CDEA.
-            def proposed_key(item):
+            def cdea_rank_key(item):
 
                 # Persamaan (2):
                 # Menghitung jumlah constraint unik yang masih UNKNOWN
@@ -617,7 +617,7 @@ def choose_action(
             # Memilih kandidat terbaik berdasarkan ranking CDEA.
             selected_probe = min(
                 probes,
-                key=proposed_key
+                key=cdea_rank_key
             )
 
         # Kandidat hasil ranking menjadi tindakan berikutnya.

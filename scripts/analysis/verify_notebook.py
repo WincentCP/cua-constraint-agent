@@ -22,6 +22,11 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _canonical_sha(value) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return _sha(payload)
+
+
 def csv_bytes(rows):
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
@@ -81,13 +86,30 @@ def make_archive(path, protocol, sizes, *, treatment="CDEA"):
                             "end_reason": "environment_ended",
                             "episode_artifact": "",
                         })
+    controller_settings = {
+        "seed": 233, "max_steps": 40, "model_timeout": 240,
+        "temperature": 0, "num_predict": 640, "num_ctx": 8192,
+        "think": False, "action_subsets": ["bid", "nav"],
+        "bid_click_timeout_ms": 10000, "bounded_shared_repairs": 1,
+        "click_force_retry": False, "headless": True,
+    }
+    controller_source_hashes = {
+        "scripts/browsergym/experiment_engine.py": "a" * 64,
+        "scripts/browsergym/shared_policy.py": (
+            "b" * 64 if size == "large" else "c" * 64
+        ),
+    }
     manifest = {
         "protocol": protocol,
         "planned_pairs": len(pairs),
         "planned_episodes": len(episodes),
         "controller_git_commit": "TEST_FIXTURE_ONLY",
         "openapps_git_commit": "TEST_FIXTURE_ONLY",
-        "shared_parameters": {"seed": 233, "max_steps": 40},
+        "shared_parameters": controller_settings,
+        "controller_settings_sha256": _canonical_sha(controller_settings),
+        "controller_source_files": list(controller_source_hashes),
+        "controller_source_hashes": controller_source_hashes,
+        "controller_source_sha256": _canonical_sha(controller_source_hashes),
         "pairs": [{"pair_id": row["pair_id"]} for row in pairs],
     }
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -152,17 +174,40 @@ def verify_notebook():
                        for name in result_zip.namelist())
 
         detailed = list((outputs / "detailed_analysis").glob("*.csv"))
-        assert len(detailed) == 25, sorted(path.name for path in detailed)
+        assert len(detailed) == 28, sorted(path.name for path in detailed)
         required = {
             "22_task_level_differences.csv",
             "23_task_level_sign_tests.csv",
             "24_episode_efficiency_distribution.csv",
             "25_episode_termination_reasons.csv",
+            "04_controller_file_comparison.csv",
+            "05_controller_settings_comparison.csv",
             "26_cdea_loss_pairs.csv",
             "29_failure_trace_audit.csv",
+            "30_treatment_engagement.csv",
         }
         actual = {path.name for path in detailed}
         assert required.issubset(actual), sorted(required - actual)
+
+        with (outputs / "detailed_analysis" / "03_source_configuration_comparison.csv").open(encoding="utf-8") as stream:
+            provenance = list(csv.DictReader(stream))
+        assert len(provenance) == 2
+        assert all(row["manifest_identity_status"] == "MATCH" for row in provenance)
+        assert all(row["cross_study_source_status"] == "MISMATCH" for row in provenance)
+        assert all(row["cross_study_settings_status"] == "MATCH" for row in provenance)
+
+        with (outputs / "detailed_analysis" / "04_controller_file_comparison.csv").open(encoding="utf-8") as stream:
+            controller_files = list(csv.DictReader(stream))
+        assert {row["comparison_status"] for row in controller_files} == {"MATCH", "MISMATCH"}
+
+        with (outputs / "detailed_analysis" / "05_controller_settings_comparison.csv").open(encoding="utf-8") as stream:
+            controller_settings = list(csv.DictReader(stream))
+        assert controller_settings and all(row["comparison_status"] == "MATCH" for row in controller_settings)
+
+        with (outputs / "detailed_analysis" / "30_treatment_engagement.csv").open(encoding="utf-8") as stream:
+            engagement = list(csv.DictReader(stream))
+        assert len(engagement) == 2
+        assert all(float(row["trace_coverage_pct"]) == 0 for row in engagement)
 
         with (outputs / "detailed_analysis" / "23_task_level_sign_tests.csv").open(encoding="utf-8") as stream:
             tests = list(csv.DictReader(stream))
@@ -193,7 +238,7 @@ def verify_notebook():
         assert all(row["cause_verified"].lower() == "false" for row in failure_audit)
         assert all(row["trace_available"].lower() == "false" for row in failure_audit)
 
-        print("PASS dataset bundle fixture: 6 tables, 9 figures, 25 detailed CSVs, one notebook")
+        print("PASS dataset bundle fixture: 6 tables, 9 figures, 28 detailed CSVs, controller audit, one notebook")
 
 
 if __name__ == "__main__":

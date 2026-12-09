@@ -96,14 +96,14 @@ class PolicyTests(unittest.TestCase):
         ledger2 = policy.initial_ledger(CONSTRAINTS)
         baseline, bmeta = policy.choose_action(
             out, "Baseline", observation(), TREE, CONSTRAINTS, ledger1, 1)
-        proposed, pmeta = policy.choose_action(
+        cdea_action, cdea_meta = policy.choose_action(
             out, "CDEA", observation(), TREE, CONSTRAINTS, ledger2, 1)
         self.assertEqual(baseline, 'click("10")')
-        self.assertEqual(proposed, 'click("20")')
+        self.assertEqual(cdea_action, 'click("20")')
         self.assertTrue(bmeta["probe_opportunity"])
-        self.assertTrue(pmeta["probe_opportunity"])
+        self.assertTrue(cdea_meta["probe_opportunity"])
         self.assertFalse(bmeta["policy_overrode_primary"])
-        self.assertTrue(pmeta["policy_overrode_primary"])
+        self.assertTrue(cdea_meta["policy_overrode_primary"])
 
     def test_unknown_coverage_and_cost_are_stable(self):
         probes = [
