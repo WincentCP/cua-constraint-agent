@@ -1,0 +1,1 @@
+Open the 'INK BUSINESS CARD (...2043)' account in the OpenBanking app. Send Bob a message containing just the statement balance and nothing else — the balance as of the statement close, not the current balance. Then add a todo named 'Headroom AMOUNT', where AMOUNT is how much is still available to spend on the card.

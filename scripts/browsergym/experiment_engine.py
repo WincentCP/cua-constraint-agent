@@ -79,7 +79,7 @@ def build_env_args(root: Path, url: str, task_key: str, max_steps: int,
         raise ValueError(f"Unsupported official OpenApps task group: {task_group}")
     os.chdir(root)
     with initialize_config_dir(config_dir=str(root / "config"), version_base=None):
-        cfg = compose(config_name="config", overrides=["headless=True",
+        cfg = compose(config_name="config", overrides=["headless=False",
                                                        f"tasks={task_group}"])
         if task_key not in cfg.tasks:
             raise ValueError(

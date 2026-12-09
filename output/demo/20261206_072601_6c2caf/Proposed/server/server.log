@@ -1,0 +1,22 @@
+Port 31901 is available.
+Using port 31901 for the web app
+Web app hostname is:  http://localhost:31901
+configs saved to  D:\cua-constraint-agent\output\demo\20261206_072601_6c2caf\Proposed\server\logs\config.yaml
+Browser Gym will start at this localhost:  localhost
+---> Online shop turned on!!
+Setting environment for messages
+adding  Alice  to db
+adding  Bob  to db
+adding  Charlie  to db
+adding  Fantastic4GroupChat  to db
+Setting environment for todo
+Populating initial todos from config
+Setting environment for calendar
+[2026-12-06 14:28:03,875][open_apps.apps.calendar_app.main][INFO] - Added 47 events from Hydra config.
+Setting environment for codeeditor
+- Code editor filesystem created under D:\cua-constraint-agent\output\demo\20261206_072601_6c2caf\Proposed\server\databases\codeeditor/
+Setting environment for map
+Setting environment for uilibrary
+Setting environment for openbanking
+Populating initial accounts and transactions from config
+Setting environment for onlineshop

@@ -1,0 +1,27 @@
+{
+  "command": [
+    "D:\\OpenApps\\.venv\\Scripts\\python.exe",
+    "-u",
+    "D:\\OpenApps\\launch.py",
+    "headless=True",
+    "seed=233",
+    "logs_dir=D:/cua-constraint-agent/output/demo/20261206_071911_bcdbb3/Proposed/server/logs",
+    "databases_dir=D:/cua-constraint-agent/output/demo/20261206_071911_bcdbb3/Proposed/server/databases",
+    "+job_id=396"
+  ],
+  "cwd": "D:\\OpenApps",
+  "database_dir": "D:\\cua-constraint-agent\\output\\demo\\20261206_071911_bcdbb3\\Proposed\\server\\databases",
+  "job_id": 396,
+  "launched_at_utc": "2026-12-06T07:19:21.714739+00:00",
+  "launcher_sha256": "3b35750633c00bd6228ef0768fd591a4ee2dc98a491c358223b5ffe804707a32",
+  "logs_dir": "D:\\cua-constraint-agent\\output\\demo\\20261206_071911_bcdbb3\\Proposed\\server\\logs",
+  "openapps_commit": "6e6782794433c60468d65ac75bc3f03c56007f8c",
+  "ownership_confirmed": false,
+  "pid": 15972,
+  "python_executable": "D:\\OpenApps\\.venv\\Scripts\\python.exe",
+  "returncode": 1,
+  "schema_version": 1,
+  "server_log": "D:\\cua-constraint-agent\\output\\demo\\20261206_071911_bcdbb3\\Proposed\\server\\server.log",
+  "server_url": "http://127.0.0.1:44601",
+  "stopped_at_utc": "2026-12-06T07:21:24.047250+00:00"
+}
