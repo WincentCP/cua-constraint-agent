@@ -99,7 +99,7 @@ def make_archive(path, protocol, sizes, *, treatment="CDEA"):
 def build_fixture_bundle(work: Path) -> Path:
     main = work / "main_study.zip"
     small = work / "small_model_study.zip"
-    make_archive(main, "cdea_main_v1", ("large",), treatment="cdea")
+    make_archive(main, "cdea_main_v1", ("large",), treatment="CDEA")
     make_archive(small, "cdea_small_study", ("small",))
 
     report = audit(main, small)
