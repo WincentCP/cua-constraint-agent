@@ -45,7 +45,7 @@ def make_archive(path, protocol, sizes, *, treatment="CDEA"):
                     pair_id = f"pair_{index:03d}"
                     task = f"test_fixture_{category}_{task_idx:02d}"
                     baseline = (task_idx + index // 5) % 4 != 0
-                    proposed = (task_idx + index // 7) % 6 != 0
+                    cdea = (task_idx + index // 7) % 6 != 0
                     pairs.append({
                         "pair_id": pair_id,
                         "task_group": "fixture",
@@ -57,11 +57,11 @@ def make_archive(path, protocol, sizes, *, treatment="CDEA"):
                         "pair_status": "paired_small_study_completed",
                         "paired_valid": "true",
                         "baseline_success": str(baseline).lower(),
-                        "proposed_success": str(proposed).lower(),
+                        "cdea_success": str(cdea).lower(),
                         "comparable_probe_decisions": 1,
-                        "policy_action_divergences": int(baseline != proposed),
+                        "policy_action_divergences": int(baseline != cdea),
                     })
-                    for method, success in (("Baseline", baseline), (treatment, proposed)):
+                    for method, success in (("Baseline", baseline), (treatment, cdea)):
                         episodes.append({
                             "pair_id": pair_id,
                             "method": method,
@@ -99,7 +99,7 @@ def make_archive(path, protocol, sizes, *, treatment="CDEA"):
 def build_fixture_bundle(work: Path) -> Path:
     main = work / "main_study.zip"
     small = work / "small_model_study.zip"
-    make_archive(main, "cdea_main_v1", ("large",), treatment="Proposed")
+    make_archive(main, "cdea_main_v1", ("large",), treatment="cdea")
     make_archive(small, "cdea_small_study", ("small",))
 
     report = audit(main, small)
