@@ -30,7 +30,7 @@ def csv_bytes(rows):
     return out.getvalue().encode("utf-8")
 
 
-def make_archive(path, protocol, sizes):
+def make_archive(path, protocol, sizes, *, treatment="CDEA"):
     """Build schema-only fixtures; outcomes are synthetic and CI-only."""
     pairs, episodes = [], []
     index = 0
@@ -61,7 +61,7 @@ def make_archive(path, protocol, sizes):
                         "comparable_probe_decisions": 1,
                         "policy_action_divergences": int(baseline != proposed),
                     })
-                    for method, success in (("Baseline", baseline), ("Proposed", proposed)):
+                    for method, success in (("Baseline", baseline), (treatment, proposed)):
                         episodes.append({
                             "pair_id": pair_id,
                             "method": method,
@@ -99,7 +99,7 @@ def make_archive(path, protocol, sizes):
 def build_fixture_bundle(work: Path) -> Path:
     main = work / "main_study.zip"
     small = work / "small_model_study.zip"
-    make_archive(main, "cdea_main_v1", ("large",))
+    make_archive(main, "cdea_main_v1", ("large",), treatment="Proposed")
     make_archive(small, "cdea_small_study", ("small",))
 
     report = audit(main, small)

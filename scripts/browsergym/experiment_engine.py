@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import time
 from urllib.request import urlopen
 
@@ -35,6 +36,42 @@ NUM_PREDICT = 640
 ACTION_SUBSETS = ("bid", "nav")
 TASK_KEY = re.compile(r"^[a-z][a-z0-9_]*$")
 TASK_GROUPS = ("all_tasks", "openbanking", "longer_horizon")
+
+
+# Settings shared by future Main and Small runs; model registries remain distinct.
+STUDY_CONTROLLER_SETTINGS = {
+    "seed": SEED, "max_steps": 40, "model_timeout": 240,
+    "temperature": TEMPERATURE, "num_predict": NUM_PREDICT, "num_ctx": 8192,
+    "think": False, "action_subsets": list(ACTION_SUBSETS),
+    "bid_click_timeout_ms": CLICK_TIMEOUT_MS,
+    "bounded_shared_repairs": 1, "click_force_retry": False,
+    "headless": True,
+}
+
+
+def study_controller_parameters(plan: dict) -> dict:
+    for key, value in STUDY_CONTROLLER_SETTINGS.items():
+        if plan.get(key) != value or type(plan[key]) is not type(value):
+            raise ValueError(f"Changed common controller setting: {key}")
+    return {**STUDY_CONTROLLER_SETTINGS, "action_subsets": list(ACTION_SUBSETS)}
+
+
+def clean_controller_commit(root: Path) -> str:
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+
+    commit = git("rev-parse", "HEAD")
+    if git("status", "--porcelain") or git("rev-parse", "HEAD") != commit:
+        raise RuntimeError("Repo changed or has uncommitted changes; freeze controller first")
+    expected = os.environ.get("CDEA_CONTROLLER_COMMIT")
+    if expected is not None and (
+        not re.fullmatch(r"[0-9a-f]{40}", expected) or expected != commit
+    ):
+        raise RuntimeError("Controller checkout differs from CDEA_CONTROLLER_COMMIT")
+    return commit
 
 
 def pair_order(task: str, model_label: str, seed: int) -> list[str]:
@@ -70,7 +107,7 @@ def verify_model_identity(identity: dict, client=request_json) -> None:
 
 
 def build_env_args(root: Path, url: str, task_key: str, max_steps: int,
-                   task_group: str = "all_tasks"):
+                   task_group: str = "all_tasks", *, headless: bool = True):
     from hydra import compose, initialize_config_dir
     from hydra.utils import instantiate
     from open_apps.tasks.add_tasks_to_browsergym import register_tasks_with_browsergym
@@ -79,7 +116,7 @@ def build_env_args(root: Path, url: str, task_key: str, max_steps: int,
         raise ValueError(f"Unsupported official OpenApps task group: {task_group}")
     os.chdir(root)
     with initialize_config_dir(config_dir=str(root / "config"), version_base=None):
-        cfg = compose(config_name="config", overrides=["headless=False",
+        cfg = compose(config_name="config", overrides=[f"headless={headless}",
                                                        f"tasks={task_group}"])
         if task_key not in cfg.tasks:
             raise ValueError(
@@ -91,6 +128,7 @@ def build_env_args(root: Path, url: str, task_key: str, max_steps: int,
         cfg.browsergym_env_args.task_name = task.task_id
         cfg.browsergym_env_args.task_kwargs.base_url = url
         cfg.browsergym_env_args.max_steps = max_steps
+        cfg.browsergym_env_args.headless = headless
         return instantiate(cfg.browsergym_env_args), task
 
 
@@ -152,7 +190,8 @@ def run_episode(root: Path, server, method: str, identity: dict,
         if expected_initial is not None and start_hash != expected_initial:
             raise RuntimeError("PAIR RESET PARITY FAILURE: initial application states differ")
         env_args, _task = build_env_args(root, server.url, args.task,
-                                         args.max_steps, args.task_group)
+                                         args.max_steps, args.task_group,
+                                         headless=getattr(args, "headless", True))
         actions = HighLevelActionSet(
             subsets=list(ACTION_SUBSETS), strict=True, multiaction=False,
             retry_with_force=False,
@@ -454,7 +493,7 @@ def run_episode(root: Path, server, method: str, identity: dict,
 def comparable_decisions(episodes: dict) -> dict:
     """Count choices only at equal public observations and opportunity sets."""
     left = episodes["Baseline"].get("trace", [])
-    right = episodes["Proposed"].get("trace", [])
+    right = episodes["CDEA"].get("trace", [])
     def key(item):
         bids = tuple(sorted(p["bid"] for p in item.get("candidate_probes", [])))
         return (item.get("observation_sha256"), bids)
@@ -501,8 +540,8 @@ def run_pair(args, report: dict) -> None:
     for method in report["order"]:
         verify_model_identity(identity)
         with isolated_openapps(
-    root, base / method / "server", startup_seconds=240
-) as server:
+            root, base / method / "server", startup_seconds=240
+        ) as server:
             record = run_episode(
                 root, server, method, identity, args,
                 base / method / "episode", first_hash,

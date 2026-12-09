@@ -6,7 +6,7 @@
   "models_file": "config/small_models.json",
   "methods": [
     "Baseline",
-    "Proposed"
+    "CDEA"
   ],
   "families": [
     "qwen3.5",
@@ -27,6 +27,11 @@
   "num_predict": 640,
   "num_ctx": 8192,
   "think": false,
+  "bid_click_timeout_ms": 10000,
+  "headless": true,
+  "action_subsets": ["bid", "nav"],
+  "bounded_shared_repairs": 1,
+  "click_force_retry": false,
   "planned_tasks": 32,
   "planned_matched_pairs": 128,
   "planned_episodes": 256,

@@ -81,17 +81,17 @@ class PilotContracts(unittest.TestCase):
                     "method": method, "task": args.task,
                     "task_group": args.task_group,
                     "valid": True, "run_complete": True,
-                    "status": "pilot_success" if method == "Proposed"
+                    "status": "pilot_success" if method == "CDEA"
                         else "pilot_unsuccessful",
-                    "official_success": method == "Proposed",
-                    "official_reward": float(method == "Proposed"),
+                    "official_success": method == "CDEA",
+                    "official_reward": float(method == "CDEA"),
                     "initial_sha256": "shared-initial-hash",
-                    "steps": 5 if method == "Proposed" else 7,
+                    "steps": 5 if method == "CDEA" else 7,
                     "model_calls": 7, "invalid_model_actions": 1,
                     "repair_requests": 1, "repaired_steps": 1,
                     "model_seconds": 1.5, "total_seconds": 2.5,
                     "probe_opportunities": 0, "policy_overrides": 0,
-                    "end_reason": "official_success" if method == "Proposed"
+                    "end_reason": "official_success" if method == "CDEA"
                         else "model_finish",
                     "trace": [],
                 }), encoding="utf-8",
@@ -108,7 +108,7 @@ class PilotContracts(unittest.TestCase):
         self.assertEqual(len({(p["task_group"], p["task"], p["model_label"])
                               for p in pairs}), 24)
         for item in pairs:
-            self.assertEqual(set(item["order"]), {"Baseline", "Proposed"})
+            self.assertEqual(set(item["order"]), {"Baseline", "CDEA"})
             self.assertEqual(item["order"], pilot.experiment_engine.pair_order(
                 item["task"], item["model_label"], 233
             ))
@@ -221,7 +221,7 @@ class PilotContracts(unittest.TestCase):
         pair1 = [x for x in rows if x["pair_id"] == "pair_001"]
         self.assertEqual(len(pair1), 2)
         base = next(x for x in pair1 if x["method"] == "Baseline")
-        prop = next(x for x in pair1 if x["method"] == "Proposed")
+        prop = next(x for x in pair1 if x["method"] == "CDEA")
         self.assertEqual(base["paired_analysis_success"], "False")
         self.assertEqual(prop["paired_analysis_success"], "True")
         self.assertEqual(base["episode_status"], "pilot_unsuccessful")
@@ -236,7 +236,7 @@ class PilotContracts(unittest.TestCase):
         b = next(x for x in summary if
                  x["model_label"] == "qwen3.5-9b" and x["method"] == "Baseline")
         p = next(x for x in summary if
-                 x["model_label"] == "qwen3.5-9b" and x["method"] == "Proposed")
+                 x["model_label"] == "qwen3.5-9b" and x["method"] == "CDEA")
         self.assertEqual(b["valid_pairs"], "1")
         self.assertEqual(b["not_started_pairs"], "5")
         self.assertEqual(b["paired_failures"], "1")
@@ -244,7 +244,7 @@ class PilotContracts(unittest.TestCase):
         self.assertEqual(p["paired_successes"], "1")
         self.assertEqual(p["success_rate_valid_pairs"], "1.0000")
         overall = next(x for x in summary if
-            x["model_label"] == "ALL_MODELS" and x["method"] == "Proposed"
+            x["model_label"] == "ALL_MODELS" and x["method"] == "CDEA"
         )
         self.assertEqual(overall["planned_pairs"], "24")
         self.assertEqual(overall["valid_pairs"], "1")
@@ -257,7 +257,7 @@ class PilotContracts(unittest.TestCase):
         report = {
             **slot, "status": "invalid_pair",
             "initial_hash_parity": False, "model_identity": self.identity,
-            "error": "Proposed runtime stopped",
+            "error": "CDEA runtime stopped",
         }
         pilot.atomic_json(base / "pair.json", report)
         ep = base / "Baseline" / "episode" / "episode.json"
@@ -277,7 +277,7 @@ class PilotContracts(unittest.TestCase):
         self.assertFalse(view["valid"])
         self.assertEqual(view["status"], "invalid_pair")
         b = next(x for x in view["rows"] if x["method"] == "Baseline")
-        p = next(x for x in view["rows"] if x["method"] == "Proposed")
+        p = next(x for x in view["rows"] if x["method"] == "CDEA")
         self.assertEqual(b["official_success_raw"], True)
         self.assertEqual(b["paired_analysis_success"], "")
         self.assertFalse(b["analysis_included"])
@@ -298,7 +298,7 @@ class PilotContracts(unittest.TestCase):
                           side_effect=self.fake_paired_runner):
             pilot.execute_pairs(directory, manifest, self.args, self.identities)
         slot = manifest["pairs"][0]
-        ep = (directory / "episodes" / "pair_001" / "Proposed" /
+        ep = (directory / "episodes" / "pair_001" / "CDEA" /
               "episode" / "episode.json")
         rec = json.loads(ep.read_text(encoding="utf-8"))
         rec["initial_sha256"] = "different"

@@ -48,7 +48,7 @@ class BrowserGymClickTimeoutTests(unittest.TestCase):
         after = actions.to_python_code('click("20")')
         self.assertEqual(installed, "0.13.4")
         self.assertIn('click("20")', after)
-        self.assertEqual(after.count("timeout=3000"), 1)
+        self.assertEqual(after.count("timeout=10000"), 1)
         self.assertEqual(after.count("timeout=500"), before.count("timeout=500") - 1)
         self.assertIn("elem.fill(value, force=False, timeout=500)", after)
         self.assertIn("elem.press(key, timeout=500)", after)

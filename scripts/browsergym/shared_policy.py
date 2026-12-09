@@ -7,8 +7,7 @@ from urllib.parse import urlsplit
 
 from browser_actions import describe_bid, parse_action, permitted_bids
 
-# [PENDUKUNG] Proposed merupakan nama metode CDEA dalam kode.
-METHODS = ("Baseline", "Proposed")
+METHODS = ("Baseline", "CDEA")
 
 # Jenis elemen yang diperbolehkan menjadi kandidat pencarian.
 PROBE_ROLES = frozenset({
@@ -370,6 +369,7 @@ def grounded_evidence(
     step: int
 ) -> list[dict]:
 
+    """Check quote presence, not factual correctness or relevance."""
     result = []
     proposed = obj.get("evidence", [])
 
@@ -390,7 +390,8 @@ def grounded_evidence(
 
         # Validasi ID constraint, status, panjang kutipan, dan keberadaan kutipan.
         if (
-            key not in ledger
+            not isinstance(key, str)
+            or key not in ledger
             or state not in ("SATISFIED", "REFUTED")
             or not isinstance(quote, str)
             or not (2 <= len(quote) <= 200)
@@ -418,7 +419,8 @@ def grounded_evidence(
             "constraint": key,
             "state": new_state,
             "quote": quote,
-            "grounded_in_axtree": True
+            "grounded_in_axtree": True,
+            "verified_correctness": False,
         })
 
     return result

@@ -88,8 +88,9 @@ def aggregate_main_decisions(main_episode_rows: list[dict[str, str]]) -> dict[st
     for pair_id, rows in by_pair.items():
         if len(rows) != 2:
             raise ValueError(f"Main pair {pair_id} must have exactly two episode rows")
-        if {row.get("method") for row in rows} != {"Baseline", "Proposed"}:
-            raise ValueError(f"Main pair {pair_id} must contain Baseline and Proposed rows")
+        if {"CDEA" if row.get("method") == "Proposed" else row.get("method")
+                for row in rows} != {"Baseline", "CDEA"}:
+            raise ValueError(f"Main pair {pair_id} must contain Baseline and CDEA rows")
         metrics: dict[str, int] = {}
         for field in ("comparable_probe_decisions", "policy_action_divergences"):
             values = {_as_nonnegative_int(row.get(field), field=field) for row in rows}

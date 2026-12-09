@@ -55,30 +55,6 @@ def registry_for(args):
     raise RuntimeError('Model registry not auto-detected. Use --models-file with the registry JSON from your small-study config.')
 
 
-def headed_builder(engine):
-    """Reuse the engine builder, then change only the returned browser setting."""
-    original_build = engine.build_env_args
-
-    def build(*args, **kwargs):
-        env_args, task = original_build(*args, **kwargs)
-        if not hasattr(env_args, 'headless'):
-            raise RuntimeError(
-                f'Cannot locate headless field on {type(env_args).__name__}. '
-                'Inspect the current environment arguments or use --headless for live mode.'
-            )
-        try:
-            env_args.headless = False
-        except (AttributeError, TypeError):
-            from dataclasses import replace
-            env_args = replace(env_args, headless=False)
-        if env_args.headless is not False:
-            raise RuntimeError('Browser visibility setting could not be changed.')
-        print('DEMO: browser headless=False', flush=True)
-        return env_args, task
-
-    return build
-
-
 def live_logger(engine):
     """Display the actual policy proposal, without modifying any ranking."""
     original_choose = engine.choose_action
@@ -103,7 +79,8 @@ def live_logger(engine):
 def preview(engine, args, root, dest):
     from browsergym.core.action.highlevel import HighLevelActionSet
     with engine.isolated_openapps(root, dest / 'server', startup_seconds=args.startup_seconds) as server:
-        env_args, _task = engine.build_env_args(root, server.url, args.task, args.max_steps, args.task_group)
+        env_args, _task = engine.build_env_args(root, server.url, args.task, args.max_steps, args.task_group,
+                                                   headless=False)
         actions = HighLevelActionSet(subsets=list(engine.ACTION_SUBSETS), strict=True, multiaction=False, retry_with_force=False)
         exp_dir = dest / 'browsergym'
         exp_dir.mkdir(parents=True, exist_ok=True)
@@ -127,9 +104,10 @@ def live(engine, args, root, dest):
     args.study_id = 'demo_' + dest.name
     args.openapps_dir = str(root)
     args.models_file = registry
-    methods = ['Proposed', 'Baseline'] if args.method == 'both' else ['Proposed' if args.method == 'CDEA' else 'Baseline']
+    methods = ['CDEA', 'Baseline'] if args.method == 'both' else [args.method]
     first_hash = None
     for method in methods:
+        engine.verify_model_identity(identity)
         print(f'\n=== LIVE DEMO: {method} | {args.task_group}/{args.task} ===', flush=True)
         with engine.isolated_openapps(root, dest / method / 'server', startup_seconds=args.startup_seconds) as server:
             record = engine.run_episode(root, server, method, identity, args, dest / method / 'episode', first_hash)
@@ -162,14 +140,11 @@ def main():
     dest.mkdir(parents=True, exist_ok=False)
     (dest / 'DEMO_ONLY.txt').write_text('Presentation demo, not official research data.\n', encoding='utf-8')
     print(f'DEMO ONLY | output: {dest}', flush=True)
-    from contextlib import nullcontext
-    visibility = nullcontext() if args.headless else patch.object(engine, 'build_env_args', headed_builder(engine))
-    with visibility:
-        if args.mode == 'preview':
-            preview(engine, args, root, dest)
-            return 0
-        with patch.object(engine, 'choose_action', live_logger(engine)):
-            return live(engine, args, root, dest)
+    if args.mode == 'preview':
+        preview(engine, args, root, dest)
+        return 0
+    with patch.object(engine, 'choose_action', live_logger(engine)):
+        return live(engine, args, root, dest)
 
 
 if __name__ == '__main__':

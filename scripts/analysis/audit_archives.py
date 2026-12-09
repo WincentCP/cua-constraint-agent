@@ -8,7 +8,7 @@ from pathlib import Path
 import zipfile
 
 PROTOCOLS = {"main": {"cdea_main_v1"}, "small": {"cdea_small_study"}}
-METHODS = {"Baseline", "Proposed"}
+METHODS = {"Baseline", "CDEA"}
 
 
 def read_source(path: Path, role: str) -> dict:
@@ -41,7 +41,9 @@ def read_source(path: Path, role: str) -> dict:
     ids = [p.get("pair_id") for p in pairs]
     if len(set(ids)) != 128 or set(ids) != set(roster):
         raise ValueError(f"Identitas pasangan {role} tidak cocok")
-    slots = [(r.get("pair_id"), r.get("method")) for r in episodes]
+    # Legacy archives keep their original labels on disk.
+    slots = [(r.get("pair_id"), "CDEA" if r.get("method") == "Proposed" else r.get("method"))
+             for r in episodes]
     if len(slots) != len(set(slots)) or not all(m in METHODS and p in ids for p, m in slots):
         raise ValueError(f"Identitas episode {role} tidak cocok")
     if len(episodes) != 256:
@@ -55,7 +57,7 @@ def read_source(path: Path, role: str) -> dict:
             raise ValueError("Small-Model Study harus berisi model Small saja")
         if valid:
             total_valid += 1
-            for method, key in (("Baseline", "baseline_success"), ("Proposed", "proposed_success")):
+            for method, key in (("Baseline", "baseline_success"), ("CDEA", "proposed_success")):
                 ep = eps.get((pair["pair_id"], method))
                 if ep is None:
                     raise ValueError(f"Episode {method} hilang pada {pair['pair_id']}")

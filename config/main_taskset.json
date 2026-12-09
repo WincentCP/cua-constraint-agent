@@ -46,7 +46,7 @@
   ],
   "methods": [
     "Baseline",
-    "Proposed"
+    "CDEA"
   ],
   "seed": 233,
   "task_selection_policy": [

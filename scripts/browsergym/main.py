@@ -1,6 +1,6 @@
 """Preregistered, execution-gated official OpenApps Main: 32 x 4 x 2.
 
-Pure orchestrator: Baseline and Proposed reuse experiment_engine.run_pair, the same
+Pure orchestrator: Baseline and CDEA reuse experiment_engine.run_pair, the same
 public AXTree/model prompts/action policy and official BrowserGym evaluator.
 No synthetic observations, no fallback reward, no selective reruns.
 Offline CI tests do NOT constitute live experimental evidence.
@@ -16,7 +16,6 @@ from math import comb, isfinite
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 from types import SimpleNamespace
 from uuid import uuid4
@@ -34,7 +33,7 @@ OUTPUT_ROOT = ROOT / "output" / "main"
 MODEL_PREFLIGHT_ROOT = ROOT / "output" / "preflight" / "main_models"
 MAIN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 COHORTS = ("bank_information", "cross_app_workflow", "primitive_control", "ALL_TASKS")
-METHODS = ("Baseline", "Proposed")
+METHODS = experiment_engine.METHODS
 RESULT_FIELDS = (
     "main_id", "pair_id", "pair_index", "task_index", "stratum", "family",
     "task_group", "task", "model_label", "method", "pair_status",
@@ -79,15 +78,9 @@ def validate_plan(plan: dict, roster: dict, models: list) -> list[dict]:
             or plan.get("pinned_openapps_commit") != experiment_engine.UPSTREAM_PIN
             or roster.get("openapps_git_commit") != experiment_engine.UPSTREAM_PIN):
         raise ValueError("Main frozen roster/official OpenApps pin mismatch")
+    experiment_engine.study_controller_parameters(plan)
     expected_controls = {
-        "seed": 233, "max_steps": 40, "model_timeout": 240,
-        "temperature": experiment_engine.TEMPERATURE,
-        "num_predict": experiment_engine.NUM_PREDICT,
-        "num_ctx": 8192,
-        "think": False, "action_subsets": list(experiment_engine.ACTION_SUBSETS),
-        "bounded_shared_repairs": 1, "click_force_retry": False,
-        "planned_tasks": 32, "planned_matched_pairs": 128,
-        "planned_episodes": 256,
+        "planned_tasks": 32, "planned_matched_pairs": 128, "planned_episodes": 256,
     }
     for key, value in expected_controls.items():
         if plan.get(key) != value:
@@ -181,14 +174,7 @@ def pair_schedule(plan: dict, tasks: list[dict]) -> list[dict]:
 
 
 def require_clean_repo() -> str:
-    root_sha = pilot.git_head(ROOT)
-    proc = subprocess.run(
-        ["git", "-C", str(ROOT), "status", "--porcelain"],
-        capture_output=True, text=True, check=True,
-    )
-    if proc.stdout.strip():
-        raise RuntimeError("Uncommitted/untracked repo changes; freeze controller first")
-    return root_sha
+    return experiment_engine.clean_controller_commit(ROOT)
 
 
 def verify_readiness(path: Path, plan: dict, controller_sha: str) -> dict:
@@ -294,16 +280,7 @@ def create_manifest(main_id: str, plan: dict, tasks: list[dict],
         "model_names": {label: get_model(models, label)
                         for label in plan["model_labels"]},
         "model_checkpoint_digests": locked_digests,
-        "shared_parameters": {
-            "seed": plan["seed"], "max_steps": plan["max_steps"],
-            "model_timeout": plan["model_timeout"],
-            "temperature": plan["temperature"],
-            "num_predict": plan["num_predict"],
-            "num_ctx": plan["num_ctx"], "think": False,
-            "action_subsets": plan["action_subsets"],
-            "bid_click_timeout_ms": experiment_engine.CLICK_TIMEOUT_MS,
-            "bounded_shared_repairs": 1, "click_force_retry": False,
-        },
+        "shared_parameters": experiment_engine.study_controller_parameters(plan),
         "paired_validity_rule": plan["paired_validity_rule"],
         "invalid_episode_rule": plan["invalid_episode_rule"],
         "preregistered_analysis": plan["analysis"],
@@ -435,9 +412,9 @@ def inspect_slot(directory: Path, slot: dict, manifest: dict,
         and report.get("model_identity", {}).get("name") == locked.get("name")
         and all(valid_episode(method) for method in METHODS)
         and episodes["Baseline"]["initial_sha256"]
-        == episodes["Proposed"]["initial_sha256"]
+        == episodes["CDEA"]["initial_sha256"]
         and episodes["Baseline"]["server"]["database_dir"]
-        != episodes["Proposed"]["server"]["database_dir"]
+        != episodes["CDEA"]["server"]["database_dir"]
     )
     comparison = {}
     if valid_pair:
@@ -505,7 +482,7 @@ def _outcome(view: dict) -> tuple[bool, bool] | None:
         return None
     arm = {row["method"]: row["paired_analysis_success"]
            for row in view["rows"]}
-    return bool(arm["Baseline"]), bool(arm["Proposed"])
+    return bool(arm["Baseline"]), bool(arm["CDEA"])
 
 
 def analysis(views: list[dict], manifest: dict) -> dict:
@@ -710,6 +687,7 @@ def execute_pairs(directory: Path, manifest: dict, args,
                 max_steps=manifest["shared_parameters"]["max_steps"],
                 model_timeout=manifest["shared_parameters"]["model_timeout"],
                 num_ctx=manifest["shared_parameters"]["num_ctx"],
+                headless=manifest["shared_parameters"]["headless"],
                 ollama_url=args.ollama_url, study_phase="main",
                 main_id=directory.name, pilot_id=None,
             )

@@ -84,7 +84,7 @@ class MainContracts(unittest.TestCase):
             ),
         }
         settings = manifest["shared_parameters"]
-        for method, success in [("Baseline", baseline), ("Proposed", proposed)]:
+        for method, success in [("Baseline", baseline), ("CDEA", proposed)]:
             dst = pair_dir / method / "episode"
             dst.mkdir(parents=True)
             ep = {
@@ -133,7 +133,7 @@ class MainContracts(unittest.TestCase):
                           "cross_app_workflow"})
         self.assertEqual(sum(r["stratum"] == "bank_information" for r in a), 20)
         for item in a:
-            self.assertEqual(set(item["order"]), {"Baseline", "Proposed"})
+            self.assertEqual(set(item["order"]), {"Baseline", "CDEA"})
             self.assertEqual(item["order"], experiment.experiment_engine.pair_order(
                 item["task"], item["model_label"], self.plan["seed"]
             ))
@@ -275,7 +275,7 @@ class MainContracts(unittest.TestCase):
                     if s["model_label"] == self.identity["label"])
         pair_dir = self.make_pair(directory, manifest, slot)
         locked = experiment.pilot.load_object(directory / "model_digests.json")
-        path = pair_dir / "Proposed" / "episode" / "episode.json"
+        path = pair_dir / "CDEA" / "episode" / "episode.json"
         original = experiment.pilot.load_object(path)
         for field, wrong in [
             ("initial_sha256", "b" * 64),
@@ -344,7 +344,7 @@ class MainContracts(unittest.TestCase):
                 "valid": True, "comparison": {},
                 "rows": [
                     {"method": "Baseline", "paired_analysis_success": False},
-                    {"method": "Proposed", "paired_analysis_success": proposed},
+                    {"method": "CDEA", "paired_analysis_success": proposed},
                 ],
             })
         result = experiment.analysis(mock_views, manifest)

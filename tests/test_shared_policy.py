@@ -61,7 +61,7 @@ class PolicyTests(unittest.TestCase):
         prompt = str(a)
         self.assertNotIn("official_reward", prompt)
         self.assertNotIn("expected_target_state", prompt)
-        self.assertNotIn("method=Proposed", prompt)
+        self.assertNotIn("method=CDEA", prompt)
 
     def test_isolated_port_not_model_prompt_treatment_variable(self):
         goal = "Find largest charge"
@@ -97,7 +97,7 @@ class PolicyTests(unittest.TestCase):
         baseline, bmeta = policy.choose_action(
             out, "Baseline", observation(), TREE, CONSTRAINTS, ledger1, 1)
         proposed, pmeta = policy.choose_action(
-            out, "Proposed", observation(), TREE, CONSTRAINTS, ledger2, 1)
+            out, "CDEA", observation(), TREE, CONSTRAINTS, ledger2, 1)
         self.assertEqual(baseline, 'click("10")')
         self.assertEqual(proposed, 'click("20")')
         self.assertTrue(bmeta["probe_opportunity"])
@@ -115,7 +115,7 @@ class PolicyTests(unittest.TestCase):
         ledger = policy.initial_ledger(CONSTRAINTS)
         ledger["c1"]["state"] = "SATISFIED"
         chosen, _ = policy.choose_action(reply(probes=probes, decision="probe"),
-                                          "Proposed", observation(), TREE,
+                                          "CDEA", observation(), TREE,
                                           CONSTRAINTS, ledger, 1)
         self.assertEqual(chosen, 'click("20")')
 
@@ -127,7 +127,7 @@ class PolicyTests(unittest.TestCase):
             {"bid": "20", "progress_score": 2, "forward_cost": 1, "may_answer": ["c1"]},
         ]
         action, meta = policy.choose_action(
-            reply(probes=probes, decision="probe"), "Proposed",
+            reply(probes=probes, decision="probe"), "CDEA",
             observation(), TREE, CONSTRAINTS, policy.initial_ledger(CONSTRAINTS), 1)
         self.assertEqual(action, 'click("10")')
         self.assertFalse(meta["probe_opportunity"])
@@ -135,7 +135,9 @@ class PolicyTests(unittest.TestCase):
 
     def test_no_fake_evidence_from_model_quote(self):
         ledger = policy.initial_ledger(CONSTRAINTS)
-        bad_evidence = [{"constraint": "c1", "state": "SATISFIED",
+        bad_evidence = [{"constraint": ["c1"], "state": "SATISFIED",
+                         "quote": "Account A has $12"},
+                        {"constraint": "c1", "state": "SATISFIED",
                          "quote": "unseen secret bank value"},
                         {"constraint": "c2", "state": "SATISFIED", "quote": "Account A has $12"}]
         _, meta = policy.choose_action(
@@ -146,6 +148,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(len(meta["grounded_tentative_evidence"]), 1)
         self.assertEqual(meta["grounded_tentative_evidence"][0]["quote"], "Account A has $12")
         self.assertTrue(meta["grounded_tentative_evidence"][0]["grounded_in_axtree"])
+        self.assertFalse(meta["grounded_tentative_evidence"][0]["verified_correctness"])
         self.assertEqual(ledger["c2"]["observation_sha256"], sha256(TREE.encode()).hexdigest())
 
     def test_no_probe_means_identical_action_and_allows_fill(self):
@@ -165,7 +168,7 @@ class PolicyTests(unittest.TestCase):
              "may_answer": ["c1"]},
         ]
         action, meta = policy.choose_action(
-            reply(probes=probes, decision="probe"), "Proposed",
+            reply(probes=probes, decision="probe"), "CDEA",
             observation(), TREE, CONSTRAINTS,
             policy.initial_ledger(CONSTRAINTS), 1,
         )
@@ -186,7 +189,7 @@ class PolicyTests(unittest.TestCase):
         action, meta = policy.choose_action(
             reply({"action": "fill", "bid": "30", "text": "100"},
                   probes=probes, decision="probe"),
-            "Proposed", observation(), TREE, CONSTRAINTS, ledger, 1,
+            "CDEA", observation(), TREE, CONSTRAINTS, ledger, 1,
         )
         self.assertEqual(action, 'fill("30", "100")')
         self.assertFalse(meta["probe_opportunity"])

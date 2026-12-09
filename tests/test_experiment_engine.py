@@ -5,6 +5,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -44,6 +45,21 @@ class Server:
 
 
 class PairTests(unittest.TestCase):
+    def test_controller_pin_rejects_a_different_or_dirty_checkout(self):
+        sha = "a" * 40
+        def git(*args, **kwargs):
+            is_status = "status" in args[0]
+            return types.SimpleNamespace(stdout="" if is_status else sha + "\n")
+        with patch.object(matched.subprocess, "run", side_effect=git):
+            with patch.dict(os.environ, {"CDEA_CONTROLLER_COMMIT": sha}):
+                self.assertEqual(matched.clean_controller_commit(HERE), sha)
+            with patch.dict(os.environ, {"CDEA_CONTROLLER_COMMIT": "b" * 40}):
+                with self.assertRaisesRegex(RuntimeError, "CDEA_CONTROLLER_COMMIT"):
+                    matched.clean_controller_commit(HERE)
+        with patch.object(matched.subprocess, "run", return_value=types.SimpleNamespace(stdout=" M policy.py")):
+            with self.assertRaisesRegex(RuntimeError, "uncommitted"):
+                matched.clean_controller_commit(HERE)
+
     def test_pair_order_is_deterministic_and_both_methods_present(self):
         a = matched.pair_order("example_task", "qwen3.5-9b", 233)
         self.assertEqual(a, matched.pair_order("example_task", "qwen3.5-9b", 233))
@@ -81,7 +97,8 @@ class PairTests(unittest.TestCase):
 
     def test_parity_pass_and_fail_closed_if_mismatched(self):
         @contextmanager
-        def server(root, directory):
+        def server(root, directory, *, startup_seconds):
+            self.assertEqual(startup_seconds, 240)
             method = directory.parent.name
             yield Server(url=f"http://127.0.0.1:{15001 if method == 'Baseline' else 15101}",
                          database_dir=method + "/databases")
@@ -92,7 +109,7 @@ class PairTests(unittest.TestCase):
                 report = {"artifact_dir": str(base), "episodes": {}}
                 def run_fake(root, server, method, identity, parameters, destination, expected):
                     destination.mkdir(parents=True)
-                    fake_hash = "OTHER" if method == "Proposed" and second_mismatch else "START"
+                    fake_hash = "OTHER" if method == "CDEA" and second_mismatch else "START"
                     record = {"valid": True, "status": "development_success",
                               "official_reward": 1.0, "official_success": True,
                               "steps": 4, "model_calls": 4,
@@ -108,7 +125,7 @@ class PairTests(unittest.TestCase):
                       patch.object(matched, "verify_model_identity"),
                       patch.object(matched, "isolated_openapps", side_effect=server),
                       patch.object(matched, "run_episode", side_effect=run_fake),
-                      patch.object(matched, "pair_order", return_value=["Baseline", "Proposed"])):
+                      patch.object(matched, "pair_order", return_value=["Baseline", "CDEA"])):
                     if second_mismatch:
                         with self.assertRaisesRegex(RuntimeError, "parity"):
                             matched.run_pair(args(), report)
@@ -175,6 +192,14 @@ class PairTests(unittest.TestCase):
             self.assertEqual(args_.max_steps, 20)
             self.assertEqual(registered, [[task]])
             self.assertIn("tasks=openbanking", composed[0][1])
+            self.assertIn("headless=True", composed[0][1])
+            self.assertIs(args_.headless, True)
+            headed, _ = matched.build_env_args(
+                Path("/fake/OpenApps"), "http://127.0.0.1:5011",
+                task_key, 20, "openbanking", headless=False,
+            )
+            self.assertIn("headless=False", composed[-1][1])
+            self.assertIs(headed.headless, False)
             with self.assertRaisesRegex(ValueError, "tasks=all_tasks"):
                 matched.build_env_args(
                     Path("/fake/OpenApps"), "http://127.0.0.1:5011",
@@ -193,7 +218,7 @@ class PairTests(unittest.TestCase):
                     "action": choice}
         examples = {
             "Baseline": {"trace": [item("A", 'click("1")'), item("B", 'click("1")')]},
-            "Proposed": {"trace": [item("A", 'click("2")'), item("C", 'click("2")')]},
+            "CDEA": {"trace": [item("A", 'click("2")'), item("C", 'click("2")')]},
         }
         d = matched.comparable_decisions(examples)
         self.assertEqual(d["comparable_probe_decisions"], 1)
@@ -242,7 +267,7 @@ class FakeBrowserGym:
             # successful application interaction. Never retry it blindly.
             observation = self.observation()
             observation["last_action_error"] = (
-                "TimeoutError: Locator.click: Timeout 3000ms exceeded.\n"
+                "TimeoutError: Locator.click: Timeout 10000ms exceeded.\n"
                 "Call log: waiting for get_by_test_id('22')"
                 + ('\n<dialog open="" bid="141"></dialog> intercepts pointer events'
                    if self.timeout_modal_on_add else "")
@@ -388,7 +413,7 @@ class EpisodeTests(unittest.TestCase):
                 self.mapping = action_mapping
                 self.exp_dir = exp_dir
                 mapped = action_mapping('click("40")')
-                self.assert_timeout_adapter = "timeout=3000" in mapped
+                self.assert_timeout_adapter = "timeout=10000" in mapped
                 if not self.assert_timeout_adapter:
                     raise AssertionError("Expected validated shared bounded click mapping")
                 return fake
@@ -501,11 +526,12 @@ class EpisodeTests(unittest.TestCase):
                     Path(folder), server, method, identity(), args(), destination, None,
                 )
             saved = json.loads((destination / "episode.json").read_text())
+        self.assertIn("model_prompt_policy", saved, saved.get("error"))
         self.assertEqual(saved["model_prompt_policy"], "shared_identical_for_both_methods")
         self.assertGreater(saved["model_input_characters"], 0)
         self.assertIsNone(saved["max_prompt_eval_tokens"])
         self.assertEqual(saved["browsergym_core_version"], "0.13.4")
-        self.assertEqual(saved["bid_click_timeout_ms"], 3000)
+        self.assertEqual(saved["bid_click_timeout_ms"], 10000)
         self.assertFalse(saved["click_force_retry"])
         if browser_modal_timeout:
             self.assertFalse(saved["valid"])
@@ -571,7 +597,7 @@ class EpisodeTests(unittest.TestCase):
             self.assertEqual(saved["failed_action"], 'click("22")')
             self.assertEqual(saved["trace"][-1]["browser_error_category"],
                              "browser_action_timeout")
-            self.assertEqual(saved["trace"][-1]["browser_timeout_ms"], 3000)
+            self.assertEqual(saved["trace"][-1]["browser_timeout_ms"], 10000)
             self.assertEqual(saved["trace"][-1]["browsergym_action_exec_timeout_s"], 3.0)
             self.assertEqual(saved["model_calls"], 3)
             self.assertEqual(saved["steps"], 3)
@@ -715,7 +741,7 @@ class EpisodeTests(unittest.TestCase):
         self.run_fake_episode("Baseline")
 
     def test_proposed_end_to_end_fake_browsergym(self):
-        self.run_fake_episode("Proposed")
+        self.run_fake_episode("CDEA")
 
     def test_unobserved_bid_repairs_for_both_methods(self):
         for method in matched.METHODS:

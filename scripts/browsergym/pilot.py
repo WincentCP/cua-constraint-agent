@@ -343,7 +343,7 @@ def inspect_slot(directory: Path, slot: dict, locks: dict) -> dict:
         and report.get("initial_hash_parity") is True
         and all(episode_valid(method) for method in experiment_engine.METHODS)
         and episodes["Baseline"]["initial_sha256"]
-        == episodes["Proposed"]["initial_sha256"]
+        == episodes["CDEA"]["initial_sha256"]
         and report.get("model_identity", {}).get("digest")
         == locked.get("digest") if isinstance(locked, dict) else False
     )

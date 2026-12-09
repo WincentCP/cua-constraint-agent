@@ -22,7 +22,7 @@ PLAN_FILE = ROOT / "config/small_study_plan.json"
 MODELS_FILE = ROOT / "config/small_models.json"
 TASKSET_FILE = ROOT / "config/main_taskset.json"
 OUTPUT_ROOT = ROOT / "output/small_study"
-METHODS = ("Baseline", "Proposed")
+METHODS = experiment_engine.METHODS
 COHORTS = ("bank_information", "cross_app_workflow", "primitive_control", "ALL_TASKS")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 RESULT_FIELDS = ("study_id","pair_id","task_group","task","stratum","family","model_label","size",
@@ -45,9 +45,8 @@ def load() -> tuple[dict,list,dict]:
 def validate(plan, models, roster):
     if plan.get("protocol") != "cdea_small_study" or plan.get("status") != "small_study":
         raise ValueError("Small-Model Study protocol mismatch")
-    for key, val in {"seed":233, "max_steps":40, "model_timeout":240, "temperature":0,
-                     "num_predict":640, "num_ctx":8192, "think":False,
-                     "planned_tasks":32, "planned_matched_pairs":128,
+    experiment_engine.study_controller_parameters(plan)
+    for key, val in {"planned_tasks":32, "planned_matched_pairs":128,
                      "planned_episodes":256}.items():
         if plan.get(key) != val:
             raise ValueError("Small-Model Study fixed parameter mismatch: " + key)
@@ -69,7 +68,8 @@ def validate(plan, models, roster):
         raise ValueError("Invalid model metadata")
     if Counter(m["family"] for m in models) != Counter({f:1 for f in families}):
         raise ValueError("Exactly one small checkpoint required per family")
-    if roster.get("openapps_git_commit") != plan.get("pinned_openapps_commit"):
+    if (roster.get("openapps_git_commit") != experiment_engine.UPSTREAM_PIN
+            or plan.get("pinned_openapps_commit") != experiment_engine.UPSTREAM_PIN):
         raise ValueError("Pinned upstream drift")
     tasks=roster.get("tasks")
     if not isinstance(tasks,list) or len(tasks)!=32:
@@ -115,8 +115,7 @@ def manifest(study_id,plan,models,roster,units,identities,repo_sha):
             "model_config_sha256":pilot.hash_file(MODELS_FILE),
             "taskset_sha256":pilot.hash_file(TASKSET_FILE),
             "openapps_git_commit":plan["pinned_openapps_commit"],
-            "shared_parameters":{k:plan[k] for k in ("seed","max_steps","model_timeout",
-                              "temperature","num_predict","num_ctx","think")},
+            "shared_parameters":experiment_engine.study_controller_parameters(plan),
             "model_checkpoint_digests":{k:v["digest"] for k,v in identities.items()},
             "model_names":{k:v["name"] for k,v in identities.items()},
             "models":models,"planned_pairs":len(units),"planned_episodes":len(units)*2,
@@ -153,14 +152,17 @@ def inspect(folder,slot,locked):
                 ep.get("num_ctx")==8192 and ep.get("max_steps")==40 and
                 ep.get("seed")==233 and ep.get("temperature")==0 and
                 ep.get("num_predict")==640 and ep.get("think") is False and
+                ep.get("action_subsets")==list(experiment_engine.ACTION_SUBSETS) and
+                ep.get("bid_click_timeout_ms")==experiment_engine.CLICK_TIMEOUT_MS and
+                ep.get("click_force_retry") is False and
                 ep.get("upstream_commit")==experiment_engine.UPSTREAM_PIN and
                 isinstance(ep.get("initial_sha256"),str) and
                 len(ep["initial_sha256"])==64 and
                 isinstance(ep.get("trace"),list) and
                 ep.get("server",{}).get("database_dir"))
     valid=(status=="paired_small_study_completed" and all(good(method) for method in METHODS)
-           and records["Baseline"][0]["initial_sha256"]==records["Proposed"][0]["initial_sha256"]
-           and records["Baseline"][0]["server"]["database_dir"]!=records["Proposed"][0]["server"]["database_dir"]
+           and records["Baseline"][0]["initial_sha256"]==records["CDEA"][0]["initial_sha256"]
+           and records["Baseline"][0]["server"]["database_dir"]!=records["CDEA"][0]["server"]["database_dir"]
            and report.get("initial_hash_parity") is True
            and report.get("order")==slot["order"]
            and report.get("model_identity",{}).get("digest")==locked["digest"])
@@ -197,7 +199,7 @@ def report_outputs(folder,manifest_obj):
     for view in views:
         rows={x["method"]:x for x in view["rows"]}
         b=rows["Baseline"]["paired_analysis_success"] if view["valid"] else ""
-        p=rows["Proposed"]["paired_analysis_success"] if view["valid"] else ""
+        p=rows["CDEA"]["paired_analysis_success"] if view["valid"] else ""
         pairs.append({**{k:view["slot"][k] for k in ("pair_id","task_group","task","stratum",
                                                     "family","model_label","size")},
                       "pair_status":view["status"],"paired_valid":view["valid"],
@@ -264,7 +266,11 @@ def execute(folder,manifest_obj,args,identities):
                                  models_file=str(MODELS_FILE),study_id=folder.name,
                                  study_phase="small_study",num_ctx=manifest_obj["shared_parameters"]["num_ctx"],
                                  model_label=slot["model_label"],task=slot["task"],
-                                 task_group=slot["task_group"],seed=233,max_steps=40,model_timeout=240)
+                                 task_group=slot["task_group"],
+                                 seed=manifest_obj["shared_parameters"]["seed"],
+                                 max_steps=manifest_obj["shared_parameters"]["max_steps"],
+                                 model_timeout=manifest_obj["shared_parameters"]["model_timeout"],
+                                 headless=manifest_obj["shared_parameters"]["headless"])
             try:
                 current=identities[slot["model_label"]]
                 experiment_engine.verify_model_identity(current)
@@ -338,7 +344,7 @@ def main(argv=None):
             print("ACTION CONTRACT PASS",m["label"],"probe_menu=",record["synthetic_probe_menu_demonstrated"])
         print("Checked",checked,"synthetic action contracts. No BrowserGym episodes executed.")
         return 0
-    repo_sha=pilot.git_head(ROOT)
+    repo_sha=experiment_engine.clean_controller_commit(ROOT)
     folder=OUTPUT_ROOT/args.study_id
     expected=manifest(args.study_id,plan,models,roster,units,identities,repo_sha)
     if folder.exists():

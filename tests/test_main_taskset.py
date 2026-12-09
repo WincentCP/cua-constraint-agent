@@ -64,7 +64,7 @@ class FrozenMainTaskset(unittest.TestCase):
         self.assertEqual(cfg["openapps_git_commit"], UPSTREAM_PIN)
         self.assertEqual(cfg["source_files"], SOURCE_FILES)
         self.assertEqual(cfg["seed"], 233)
-        self.assertEqual(cfg["methods"], ["Baseline", "Proposed"])
+        self.assertEqual(cfg["methods"], ["Baseline", "CDEA"])
         self.assertEqual(cfg["model_labels"], self.pilot["model_labels"])
         self.assertEqual(cfg["planned_tasks"], 32)
         self.assertEqual(cfg["planned_matched_pairs"], 128)

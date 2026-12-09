@@ -14,7 +14,7 @@
   ],
   "methods": [
     "Baseline",
-    "Proposed"
+    "CDEA"
   ],
   "seed": 233,
   "max_steps": 40,
@@ -23,6 +23,8 @@
   "num_predict": 640,
   "num_ctx": 8192,
   "think": false,
+  "bid_click_timeout_ms": 10000,
+  "headless": true,
   "action_subsets": [
     "bid",
     "nav"
@@ -48,13 +50,13 @@
   "analysis": {
     "primary_cohort": "bank_information",
     "primary_planned_pairs": 20,
-    "primary_estimand": "Proposed minus Baseline official task success fraction, among valid matched bank-information task-model pairs",
-    "primary_statistic": "(Proposed-only successes - Baseline-only successes) / valid paired bank task-model units",
+    "primary_estimand": "CDEA minus Baseline official task success fraction, among valid matched bank-information task-model pairs",
+    "primary_statistic": "(CDEA-only successes - Baseline-only successes) / valid paired bank task-model units",
     "analysis_unit": "one paired task ID x model checkpoint; units share app/account/templates and are not fully independent",
     "inference": "two-sided exact McNemar p is exploratory, unadjusted, and not cluster robust; with only five bank task IDs, do not claim conclusive superiority from p < 0.05 alone",
     "primary_reporting": [
       "valid, invalid and unstarted among 20 planned bank pairs",
-      "paired outcome table (both success; Proposed-only; Baseline-only; neither)",
+      "paired outcome table (both success; CDEA-only; Baseline-only; neither)",
       "paired success-rate delta",
       "exact two-sided McNemar exploratory sensitivity (only after full main schedule attempted)",
       "breakdown by bank task ID and model",

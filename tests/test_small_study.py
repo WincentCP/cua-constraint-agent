@@ -34,7 +34,24 @@ class SmallStudyContracts(unittest.TestCase):
         self.assertEqual(sum(x["stratum"] == "bank_information" for x in self.schedule), 20)
         self.assertEqual(len({(x["task_group"],x["task"],x["model_label"]) for x in self.schedule}), 128)
         self.assertTrue(all(x["size"] == "small" for x in self.schedule))
-        self.assertTrue(all(set(x["order"]) == {"Baseline","Proposed"} for x in self.schedule))
+        self.assertTrue(all(set(x["order"]) == {"Baseline","CDEA"} for x in self.schedule))
+
+    def test_main_and_small_use_the_same_controller_controls(self):
+        import main as main_study
+
+        engine = ext.experiment_engine
+        main_plan = ext.pilot.load_object(main_study.MAIN_PLAN)
+        self.assertIs(main_study.experiment_engine, engine)
+        self.assertEqual(main_study.METHODS, ("Baseline", "CDEA"))
+        self.assertEqual(ext.METHODS, main_study.METHODS)
+        self.assertEqual(main_plan["pinned_openapps_commit"], self.plan["pinned_openapps_commit"])
+        self.assertEqual(engine.study_controller_parameters(main_plan),
+                         engine.study_controller_parameters(self.plan))
+        self.assertNotEqual(main_plan["model_labels"], self.plan["model_labels"])
+        for field, value in {"headless": False, "bid_click_timeout_ms": 3000}.items():
+            drifted = {**self.plan, field: value}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                ext.validate(drifted, self.models, self.roster)
 
     def test_reject_main_study_configuration(self):
         for key,value in (("num_ctx", 4096), ("max_steps",30),
