@@ -46,7 +46,8 @@ Thumbs.db
 # Session keys
 .sesskey
 
-# Temporary outputs
+# Local demo and diagnostic outputs (not study evidence)
+/output/demo/
 /output/browsergym/
 /output/launcher_diag_*/
 /output/ollama/
@@ -54,10 +55,6 @@ Thumbs.db
 /output/small_study/qwen_demo*/
 /output/small_study/qwen_live_demo*/
 
-# Backup and local environment
+# Local backups
 *.bak
 *.bak_*
-__pycache__/
-*.pyc
-.env
-.venv/

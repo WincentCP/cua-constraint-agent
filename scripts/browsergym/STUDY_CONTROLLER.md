@@ -17,3 +17,14 @@ A mismatched checkout is rejected. Use fresh run IDs and re-attest Main
 readiness against the new commit; do not resume a run frozen under a different
 controller. Historical archives keep their original labels, versions and
 outcomes. The analysis readers accept the historic treatment label.
+
+## Start a clean rerun
+
+1. Update the checkout with `git pull --ff-only`, then refresh the controller
+   SHA in PowerShell as shown above. Use the same SHA for both studies.
+2. Use new Main and Small study IDs. Main readiness evidence must refer to
+   this checkout; the controller and readiness checks are not bypassed.
+3. Keep official outputs and archived results separate from
+   `output/demo/`. The demo directory is ignored. If it still exists locally
+   after the update, you can remove or archive that directory without touching
+   `output/main/`, `output/small_study/`, `output/pilot/`, or `results/`.
