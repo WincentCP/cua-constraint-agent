@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import zipfile
@@ -144,6 +145,9 @@ def verify_notebook():
     with TemporaryDirectory(prefix="cdea_notebook_fixture_") as directory:
         work = Path(directory)
         bundle_path = build_fixture_bundle(work)
+        config_dir = work / "config"
+        config_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "config" / "analysis_sources.json", config_dir / "analysis_sources.json")
         notebook = nbformat.read(NOTEBOOK, as_version=4)
         found = False
         for cell in notebook.cells:
@@ -209,12 +213,19 @@ def verify_notebook():
         assert len(engagement) == 2
         assert all(float(row["trace_coverage_pct"]) == 0 for row in engagement)
 
+        with (outputs / "detailed_analysis" / "21_ringkasan_statistik.csv").open(encoding="utf-8") as stream:
+            statistics = list(csv.DictReader(stream))
+        assert len(statistics) == 4
+        assert all(0 <= float(row["McNemar exact p (2 sisi)"]) <= 1 for row in statistics)
+        assert all(float(row["IK task-cluster 95% bawah (pp)"]) <= float(row["IK task-cluster 95% atas (pp)"]) for row in statistics)
+
         with (outputs / "detailed_analysis" / "23_task_level_sign_tests.csv").open(encoding="utf-8") as stream:
             tests = list(csv.DictReader(stream))
         assert {(row["study"], row["cohort"]) for row in tests} == {
-            ("Main Study", "primary_bank_5_tasks"),
             ("Main Study", "all_32_tasks"),
+            ("Main Study", "bank_information_subgroup"),
             ("Small-Model Study", "all_32_tasks"),
+            ("Small-Model Study", "bank_information_subgroup"),
         }
         for row in tests:
             assert int(row["improved_tasks"]) + int(row["worsened_tasks"]) + int(row["tied_tasks"]) == int(row["unique_tasks"])
@@ -238,7 +249,7 @@ def verify_notebook():
         assert all(row["cause_verified"].lower() == "false" for row in failure_audit)
         assert all(row["trace_available"].lower() == "false" for row in failure_audit)
 
-        print("PASS dataset bundle fixture: 6 tables, 9 figures, 28 detailed CSVs, controller audit, one notebook")
+        print("PASS dataset bundle fixture: 6 tables, 9 figures, 28 detailed CSVs, exact McNemar, task-cluster bootstrap, source map, controller audit, one notebook")
 
 
 if __name__ == "__main__":

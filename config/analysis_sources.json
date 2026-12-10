@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "current_input_package": "CDEA_Observation_Package_Execution_Records.zip",
+  "source_note_convention": "Gunakan nama file langsung, ditambah label studi/konteks dalam kurung; hindari rujukan folder generik.",
+  "current_data_status": "synthetic_observation_not_live_experiment",
+  "notebook_tables": {
+    "Tabel_4_1": [
+      "manifest.json (Main Study)",
+      "manifest.json (Small-Model Study)",
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "Tabel_4_2": [
+      "pairs.csv (Main Study)"
+    ],
+    "Tabel_4_3": [
+      "pairs.csv (Main Study)",
+      "results.csv (Main Study)",
+      "episode.json (Main Study)"
+    ],
+    "Tabel_4_4": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)",
+      "episode.json (Main Study)",
+      "episode.json (Small-Model Study)"
+    ],
+    "Tabel_4_5": [
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "Tabel_4_6": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ]
+  },
+  "notebook_figures": {
+    "Gambar_4_1": [
+      "pairs.csv (Main Study)"
+    ],
+    "Gambar_4_2": [
+      "pairs.csv (Main Study)"
+    ],
+    "Gambar_4_3": [
+      "pairs.csv (Main Study)",
+      "results.csv (Main Study)",
+      "episode.json (Main Study)"
+    ],
+    "Gambar_4_4": [
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Small-Model Study)",
+      "episode.json (Small-Model Study)"
+    ],
+    "Gambar_4_5": [
+      "results.csv (Main Study)"
+    ],
+    "Gambar_4_6": [
+      "results.csv (Small-Model Study)"
+    ],
+    "Gambar_4_7": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "Gambar_4_8": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "Gambar_4_9": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ]
+  },
+  "appendix_tables": {
+    "A.1": [
+      "pilot_plan.json (config)"
+    ],
+    "A.2": [
+      "main_taskset.json (config)",
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "B.1": [
+      "manifest.json (Main Study)",
+      "manifest.json (Small-Model Study)"
+    ],
+    "B.2": [
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)",
+      "model_digests.json (Main Study)",
+      "model_digests.json (Small-Model Study)"
+    ],
+    "B.3": [
+      "shared_controller_settings.json"
+    ],
+    "B.4": [
+      "controller_reference.json",
+      "controller_source_audit.csv",
+      "controller_reference_attestation.json",
+      "controller_episode_audit.csv",
+      "integrity_report.json",
+      "summary.json (runtime_attestation, Main Study)",
+      "summary.json (runtime_attestation, Small-Model Study)"
+    ],
+    "C.1": [
+      "controller_implementation_comparison.md",
+      "shared_policy.py (reference commit)",
+      "controller_reference.json"
+    ],
+    "C.2": [
+      "shared_policy.py (reference commit)"
+    ],
+    "D.1": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "D.2": [
+      "analysis.json (Main Study)",
+      "analysis.json (Small-Model Study)"
+    ],
+    "D.3": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "D.4": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "analysis.json (Main Study)",
+      "analysis.json (Small-Model Study)"
+    ],
+    "E.1": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "E.2": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "E.3": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "E.4": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "E.5": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "F.1": [
+      "4.1.3_main_search_decisions.csv (Chapter IV)",
+      "4.1.3_small_search_decisions.csv (Chapter IV)"
+    ],
+    "G.1": [
+      "4.1.4_main_efficiency.csv (Chapter IV)",
+      "4.1.4_small_efficiency.csv (Chapter IV)"
+    ]
+  },
+  "detailed_outputs": {
+    "01_source_coverage.csv": [
+      "manifest.json (Main Study)",
+      "manifest.json (Small-Model Study)",
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "02_model_size_source_mapping.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "03_source_configuration_comparison.csv": [
+      "manifest.json (Main Study)",
+      "manifest.json (Small-Model Study)",
+      "controller_reference.json",
+      "shared_controller_settings.json",
+      "summary.json (runtime_attestation, Main Study)",
+      "summary.json (runtime_attestation, Small-Model Study)"
+    ],
+    "04_controller_file_comparison.csv": [
+      "controller_reference.json",
+      "controller_source_audit.csv"
+    ],
+    "05_controller_settings_comparison.csv": [
+      "shared_controller_settings.json",
+      "manifest.json (Main Study)",
+      "manifest.json (Small-Model Study)"
+    ],
+    "07_size_overview.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "08_eight_models.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "09_task_category_size.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "10_model_source_mapping.csv": [
+      "model_registry.json (Main Study)",
+      "model_registry.json (Small-Model Study)"
+    ],
+    "14_mechanism_pairs.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "15_mechanism_by_divergence.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "16_trace_indicators.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)",
+      "episode.json (Main Study)",
+      "episode.json (Small-Model Study)"
+    ],
+    "17_probe_examples.csv": [
+      "episode.json (Main Study)",
+      "episode.json (Small-Model Study)"
+    ],
+    "18_paired_efficiency.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "19_efficiency_by_method.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "20_failure_end_reasons.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "21_ringkasan_statistik.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "22_task_level_differences.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "23_task_level_sign_tests.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "24_episode_efficiency_distribution.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "25_episode_termination_reasons.csv": [
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)"
+    ],
+    "26_cdea_loss_pairs.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)"
+    ],
+    "29_failure_trace_audit.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)",
+      "episode.json (Main Study)",
+      "episode.json (Small-Model Study)"
+    ],
+    "30_treatment_engagement.csv": [
+      "pairs.csv (Main Study)",
+      "pairs.csv (Small-Model Study)",
+      "results.csv (Main Study)",
+      "results.csv (Small-Model Study)",
+      "episode.json (Main Study)",
+      "episode.json (Small-Model Study)"
+    ]
+  },
+  "interpretation_notes": [
+    "The current observation package README identifies its values and episode records as synthetic, not a live BrowserGym/OpenApps experiment.",
+    "main_plan.json and the archived preregistration still identify bank_information as the preregistered primary cohort; the current 32-task primary reporting scope must be disclosed as an analysis-plan deviation if the preregistration was frozen.",
+    "The two studies share the same nine runtime-source reference hashes and settings hash, but their runner entrypoints are distinct.",
+    "The referenced controller commit is reference_only and runtime_execution_commit_verified is false; record-integrity envelopes do not establish which code commit was loaded by a live process.",
+    "Model descriptor digests identify declared model configurations, not model checkpoint weight bytes; checkpoint weight hashes are unavailable."
+  ]
+}

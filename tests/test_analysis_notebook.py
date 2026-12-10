@@ -56,6 +56,10 @@ class AnalysisNotebookContracts(unittest.TestCase):
             self.assertIn(token, self.code)
         self.assertIn("orchestrator studi", self.prose)
         self.assertIn("forward_cost", self.prose)
+        self.assertIn("runtime_execution_commit_verified", self.code)
+        self.assertIn("runtime_execution_commit_verified", self.prose)
+        self.assertIn("task-cluster bootstrap", self.prose)
+        self.assertIn("McNemar", self.prose)
 
     def test_clean_dataset_inputs_and_historical_protocol_only(self):
         for token in (
@@ -66,6 +70,10 @@ class AnalysisNotebookContracts(unittest.TestCase):
             "cdea_small_study",
             "Main Study",
             "Small-Model Study",
+            "CDEA_Observation_Package_Execution_Records.zip",
+            "analysis_sources.json",
+            "mcnemar_p_exact_two_sided",
+            "bank_information_subgroup",
         ):
             self.assertIn(token, self.code)
         self.assertNotIn("audit_only", self.code)
@@ -76,8 +84,12 @@ class AnalysisNotebookContracts(unittest.TestCase):
             self.assertIn(token, self.code)
         self.assertEqual(
             self.notebook["metadata"].get("cdea_revision"),
-            "main_small_study_two_archives_single_notebook",
+            "all_32_primary_exact_mcnemar_task_cluster_bootstrap_source_map_v2",
         )
+        source_map = json.loads((ROOT / "config" / "analysis_sources.json").read_text(encoding="utf-8"))
+        self.assertEqual(source_map["appendix_tables"]["A.1"], ["pilot_plan.json (config)"])
+        self.assertIn("pairs.csv (Main Study)", source_map["appendix_tables"]["D.4"])
+        self.assertIn("4.1.4_main_efficiency.csv (Chapter IV)", source_map["appendix_tables"]["G.1"])
 
 
 if __name__ == "__main__":
